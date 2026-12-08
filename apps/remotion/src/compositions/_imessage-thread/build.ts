@@ -4,7 +4,12 @@ import type { Sender, ThreadItem } from "./types";
 // A "Today 3:10 PM" stamp shows only after a gap of STAMP_GAP_MIN minutes or more.
 
 // `chain`: lands right after the previous message as one burst (no typing dots, no read pause).
-type Base = { id: string; time?: string; chain?: boolean };
+type Base = {
+  id: string;
+  time?: string /** Explicit date for the divider, e.g. "Sep 8". */;
+  day?: string;
+  chain?: boolean;
+};
 export type Beat =
   | (Base & { from: Sender; text: string; think?: number })
   | (Base & { images: string[]; hold: number; aspect?: number })
@@ -20,7 +25,9 @@ export type Beat =
       /** Seconds per fullscreen image. Defaults to the whole hold (no cycling). */
       interval?: number;
     })
-  | (Base & { react: string; by: Sender; emoji: string; afterRead?: boolean });
+  | (Base & { react: string; by: Sender; emoji: string; afterRead?: boolean })
+  /** Hold the frame in silence for N seconds (time passing, nobody replying). */
+  | (Base & { pause: number });
 
 // Pacing (seconds).
 const TYPING = 0.35; // GAIA's typing bubble before each message
@@ -70,6 +77,7 @@ export function buildThread(beats: Beat[]): BuiltThread {
   let lastAt = START;
   let imagesAt = 0;
   let time = "";
+  let day = "";
   let lastMin = -Infinity;
 
   // Called at the moment a beat starts on screen (typing dots or user typing).
@@ -77,13 +85,14 @@ export function buildThread(beats: Beat[]): BuiltThread {
     if (b.time && b.time !== time) {
       const clockTime = parseClock(b.time);
       const min = clockTime.minutes;
-      if (min - lastMin >= STAMP_GAP_MIN) {
+      const newDay = b.day !== undefined && b.day !== day;
+      if (newDay || min - lastMin >= STAMP_GAP_MIN) {
         const { hm, ap } = clockTime;
         items.push({
           id: `stamp-${b.id}`,
           kind: "divider",
           at: t,
-          day: "Today",
+          day: b.day ?? day ?? "Today",
           time: `${hm} ${ap}`,
         });
         clock.push({ at: t, time: hm });
@@ -93,10 +102,15 @@ export function buildThread(beats: Beat[]): BuiltThread {
       }
       time = b.time;
       lastMin = min;
+      if (b.day) day = b.day;
     }
   };
 
   for (const b of beats) {
+    if ("pause" in b) {
+      t += b.pause;
+      continue;
+    }
     if ("react" in b) {
       // afterRead: the reaction answers the message, so it comes once it's been read.
       const targetAt = landedAt[b.react];
@@ -146,6 +160,7 @@ export function buildThread(beats: Beat[]): BuiltThread {
       landedAt[b.id] = lastAt = at;
       t = at + READ_BASE + READ_PER_WORD * words(b.text);
     } else if ("images" in b) {
+      begin(b);
       // Typing dots start with the request; the clock ticks as the photos land.
       const at = b.chain ? lastAt + CHAIN_GAP : t + BROWSER_TYPING;
       items.push({

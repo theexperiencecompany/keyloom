@@ -209,7 +209,7 @@ export function Divider({
           color: META_GREY,
         }}
       >
-        {`${day} at ${time}`}
+        {`${day} ${time}`}
       </div>
     );
   }

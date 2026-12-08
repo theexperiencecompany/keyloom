@@ -13,7 +13,7 @@ const AVATAR = 63;
 const AVATAR_TOP = 62;
 const PILL_TOP = 121;
 const PILL_H = 29;
-const FADE_H = 169;
+const FADE_H = 235;
 
 // Icon paths keep the reference SVG's absolute coordinates; each control translates by its own origin.
 const BACK_CHEVRON =
@@ -74,9 +74,22 @@ export function HeaderIOS26({
       <div
         style={{
           position: "absolute",
-          inset: 0,
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 150,
+          background: "#fff",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 150,
+          left: 0,
+          right: 0,
+          height: 85,
           background:
-            "linear-gradient(to bottom, #fff 0px, rgba(255,255,255,0.9) 63px, rgba(255,255,255,0.7) 123px, rgba(255,255,255,0.02) 169px)",
+            "linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0.92) 35%, rgba(255,255,255,0.65) 62%, rgba(255,255,255,0.25) 84%, rgba(255,255,255,0) 100%)",
         }}
       />
       <GlassButton side="left">

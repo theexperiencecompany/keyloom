@@ -146,7 +146,7 @@ export const IMessageThread: React.FC<IMessageThreadProps> = ({
               objectFit="cover"
               style={{ width: "100%", height: "100%" }}
             />
-            <HookCaption text={hook.text} top={0.3} />
+            <HookCaption text={hook.text} top={hook.captionTop ?? 0.3} />
           </AbsoluteFill>
         </Sequence>
       )}
@@ -250,14 +250,18 @@ function Chat({
   const sfx = sounds && <MessageSounds items={built.items} />;
 
   if (layout === "fullscreen") {
-    const scale = width / SCREEN_W;
+    // Portrait fills the width. Landscape caps the zoom so the thread stays a
+    // legible phone-shaped column, centered on a neutral backdrop.
+    const scale = Math.min(width / SCREEN_W, height / 640);
+    const columnWidth = SCREEN_W * scale;
+    const centered = columnWidth < width - 1;
     return (
-      <AbsoluteFill style={{ background: "#fff" }}>
+      <AbsoluteFill style={{ background: centered ? "#0F1014" : "#fff" }}>
         <div
           style={{
             position: "absolute",
             top: 0,
-            left: 0,
+            left: (width - columnWidth) / 2,
             width: SCREEN_W,
             height: height / scale,
             transform: `scale(${scale})`,
@@ -265,6 +269,7 @@ function Chat({
             overflow: "hidden",
             background: "#fff",
             fontFamily: SF_TEXT,
+            boxShadow: centered ? "0 0 120px rgba(0,0,0,0.6)" : undefined,
           }}
         >
           {thread}

@@ -15,24 +15,37 @@ const BATTERY =
 export function StatusBar({
   time,
   island = false,
+  width = SCREEN_W,
+  absolute = true,
+  color = "black",
 }: {
   time: string;
   /** Draw the Dynamic Island (phone mockup); a screen recording omits it. */
   island?: boolean;
+  /** Rendered width in pt (defaults to the iPhone 17 Pro screen width). */
+  width?: number;
+  /** Position over the screen (iMessage) or sit inline in a column (WA/TG). */
+  absolute?: boolean;
+  /** Glyph colour: black over a light screen, white over a lock-screen wallpaper. */
+  color?: string;
 }) {
   return (
     <svg
-      width={SCREEN_W}
-      height={(BAR_H * SCREEN_W) / BAR_W}
+      width={width}
+      height={(BAR_H * width) / BAR_W}
       viewBox={`0 0 ${BAR_W} ${BAR_H}`}
       fill="none"
-      style={{ position: "absolute", top: 0, left: 0, zIndex: 30 }}
+      style={
+        absolute
+          ? { position: "absolute", top: 0, left: 0, zIndex: 30 }
+          : { display: "block" }
+      }
     >
       <text
         x={70.25}
         y={38.47}
         textAnchor="middle"
-        fill="black"
+        fill={color}
         style={{
           fontFamily: SF_TEXT,
           fontSize: 17.85,
@@ -52,9 +65,9 @@ export function StatusBar({
           fill="black"
         />
       )}
-      <path d={CELLULAR} fill="black" />
-      <path fillRule="evenodd" clipRule="evenodd" d={WIFI} fill="black" />
-      <path fillRule="evenodd" clipRule="evenodd" d={BATTERY} fill="black" />
+      <path d={CELLULAR} fill={color} />
+      <path fillRule="evenodd" clipRule="evenodd" d={WIFI} fill={color} />
+      <path fillRule="evenodd" clipRule="evenodd" d={BATTERY} fill={color} />
     </svg>
   );
 }

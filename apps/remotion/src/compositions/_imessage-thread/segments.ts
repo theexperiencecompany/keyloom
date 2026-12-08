@@ -4,6 +4,8 @@ export type IMessageThreadHook = {
   seconds: number;
   /** Path under public/imessage-thread/. When set, this clip plays full screen under the caption before the chat starts. */
   video?: string;
+  /** Caption position over the video hook, as a fraction of the frame height (default 0.3). */
+  captionTop?: number;
 };
 
 export type IMessageThreadOutro = {

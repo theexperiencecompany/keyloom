@@ -21,7 +21,6 @@ import {
   tapbackSpring,
   threadAsset,
 } from "./parts";
-import { TAPBACK_IOS26_OVERHANG, TapbackIOS26 } from "./TapbackIOS26";
 import type { Sender, ThreadItem } from "./types";
 
 type Slot = Exclude<ThreadItem, { kind: "reaction" }>;
@@ -239,8 +238,7 @@ export function Thread({
       ? tapbackSpring(frame - Math.round(reaction.at * fps), fps)
       : 0;
     // Both looks' badges sit above the bubble's top corner.
-    const overhang =
-      look === "ios26" ? TAPBACK_IOS26_OVERHANG : TAPBACK_OVERHANG;
+    const overhang = look === "ios26" ? TAPBACK_OVERHANG : TAPBACK_OVERHANG;
     const reactionRoom = Math.max(0, overhang + 3 - gap);
     const reactionGrow = reaction
       ? reactionRoom * Math.min(1, sp(reaction.at, 200, 10))
@@ -404,23 +402,15 @@ export function Thread({
                   </div>
                 </div>
               )}
-              {reaction &&
-                (look === "ios26" ? (
-                  <TapbackIOS26
-                    emoji={reaction.emoji}
-                    by={reaction.by}
-                    side={side}
-                    progress={rp}
-                  />
-                ) : (
-                  <Tapback
-                    emoji={reaction.emoji}
-                    by={reaction.by}
-                    side={side}
-                    progress={rp}
-                    tailProgress={sp(reaction.at, 200, 14)}
-                  />
-                ))}
+              {reaction && (
+                <Tapback
+                  emoji={reaction.emoji}
+                  by={reaction.by}
+                  side={side}
+                  progress={rp}
+                  tailProgress={sp(reaction.at, 200, 14)}
+                />
+              )}
             </div>
           )}
           {typing && landed(item) && land < 0.6 && (
