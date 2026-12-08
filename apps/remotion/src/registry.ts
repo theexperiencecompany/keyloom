@@ -16,6 +16,7 @@ import { lineChartInfo } from "./compositions/LineChart/meta";
 import { lockScreenMessageInfo } from "./compositions/LockScreenMessage/meta";
 import { logoCloudInfo } from "./compositions/LogoCloud/meta";
 import { messageBubblesInfo } from "./compositions/MessageBubbles/meta";
+import { ogVideoInfo } from "./compositions/OgVideo/meta";
 import { pricingCardInfo } from "./compositions/PricingCard/meta";
 import { qrCodeInfo } from "./compositions/QrCode/meta";
 import { radialChartInfo } from "./compositions/RadialChart/meta";
@@ -32,6 +33,7 @@ import { textMorphInfo } from "./compositions/TextMorph/meta";
 import { tikTokCaptionInfo } from "./compositions/TikTokCaption/meta";
 import { tweetPostInfo } from "./compositions/TweetPost/meta";
 import { typingSearchInfo } from "./compositions/TypingSearch/meta";
+import { webThreadInfo } from "./compositions/WebThread/meta";
 import { whatsappMessagesInfo } from "./compositions/WhatsAppMessages/meta";
 import type { AnyCompositionInfo } from "./schema";
 
@@ -45,6 +47,7 @@ export const compositions: AnyCompositionInfo[] = [
   tweetPostInfo,
   instagramPostInfo,
   messageBubblesInfo,
+  webThreadInfo,
   lockScreenMessageInfo,
   whatsappMessagesInfo,
   telegramMessagesInfo,
@@ -57,6 +60,7 @@ export const compositions: AnyCompositionInfo[] = [
   testimonialCardInfo,
   logoCloudInfo,
   pricingCardInfo,
+  ogVideoInfo,
   terminalInfo,
   githubStarButtonInfo,
   imageSceneInfo,

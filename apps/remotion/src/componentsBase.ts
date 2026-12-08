@@ -18,6 +18,7 @@ import { LineChart } from "./compositions/LineChart/LineChart";
 import { LockScreenMessage } from "./compositions/LockScreenMessage/LockScreenMessage";
 import { LogoCloud } from "./compositions/LogoCloud/LogoCloud";
 import { MessageBubbles } from "./compositions/MessageBubbles/MessageBubbles";
+import { OgVideo } from "./compositions/OgVideo/OgVideo";
 import { PricingCard } from "./compositions/PricingCard/PricingCard";
 import { QrCode } from "./compositions/QrCode/QrCode";
 import { RadialChart } from "./compositions/RadialChart/RadialChart";
@@ -33,6 +34,7 @@ import { TextMorph } from "./compositions/TextMorph/TextMorph";
 import { TikTokCaption } from "./compositions/TikTokCaption/TikTokCaption";
 import { TweetPost } from "./compositions/TweetPost/TweetPost";
 import { TypingSearch } from "./compositions/TypingSearch/TypingSearch";
+import { WebThread } from "./compositions/WebThread/WebThread";
 import { WhatsAppMessages } from "./compositions/WhatsAppMessages/WhatsAppMessages";
 
 // Wrapper compositions (PhoneFrame, LaptopFrame, SplitScene) import this
@@ -40,6 +42,7 @@ import { WhatsAppMessages } from "./compositions/WhatsAppMessages/WhatsAppMessag
 // circular-import TDZ errors. Add them in components.ts instead.
 export const componentsByIdBase: Record<string, ComponentType<any>> = {
   MessageBubbles,
+  WebThread,
   LockScreenMessage,
   TypingSearch,
   StatCounter,
@@ -60,6 +63,7 @@ export const componentsByIdBase: Record<string, ComponentType<any>> = {
   TestimonialCard,
   LogoCloud,
   PricingCard,
+  OgVideo,
   Terminal,
   GitHubStarButton,
   ImageScene,
