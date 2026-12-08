@@ -9,7 +9,7 @@ export const LOCK_SCREEN_MESSAGE_HEIGHT = 2340;
 
 export const lockScreenMessageDefaultProps: LockScreenMessageProps = {
   time: "9:41",
-  date: "Tue Apr 1",
+  date: "Tuesday 1 April",
   wallpaper: "",
 
   n1Sender: "Armando Cajide",
@@ -36,7 +36,7 @@ export const lockScreenMessageInfo: CompositionInfo<LockScreenMessageProps> = {
   category: "social",
   title: "Lock Screen Message",
   description:
-    "An iPhone lock screen — wallpaper, big clock, and a stack of iMessage notifications that spring up. Fill 1–3 notifications; upload a custom wallpaper or per-notification avatars.",
+    "An iPhone lock screen (iOS 16+ layout) — wallpaper, big clock, and 1–3 Messages notifications that spring up. Upload a custom wallpaper; an avatar replaces the Messages icon.",
   durationInFrames: LOCK_SCREEN_MESSAGE_DURATION,
   fps: LOCK_SCREEN_MESSAGE_FPS,
   width: LOCK_SCREEN_MESSAGE_WIDTH,

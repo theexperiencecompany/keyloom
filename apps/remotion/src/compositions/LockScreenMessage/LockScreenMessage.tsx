@@ -9,11 +9,27 @@ import {
 } from "remotion";
 import { type ClipStyle, resolveClipStyle } from "../../clip-style";
 import { proxyExternalImg } from "../../proxy-image";
-import { snap } from "../../snap";
 import { useDesignFrame } from "../../use-design-frame";
+import { loadSFPro, sf } from "../_imessage-thread/fonts";
+import { StatusBar } from "../_imessage-thread/StatusBar";
+import { CAMERA, FLASHLIGHT, FOCUS_LABEL, FOCUS_PERSON } from "./chrome-paths";
 
-const DEFAULT_ICON_SRC = staticFile("message_icon.png");
+const MESSAGES_ICON_SRC = staticFile("message_icon.png");
 const DEFAULT_WALLPAPER_SRC = "wallpaper.png";
+
+// Layout is in iOS points on the 393 x 852 pt lock-screen Figma frame, scaled to the canvas.
+const SCREEN_W = 393;
+const SCREEN_H = 852;
+const CARD_X = 18.5;
+const CARD_TOP = 470;
+const CARD_W = 356;
+const CARD_H = 82;
+const CARD_GAP = 10;
+const ICON = 38;
+const ICON_X = 12;
+// Figma's 38 pt smooth-corner app-icon outline, relative to the icon's top-left.
+const ICON_CLIP =
+  "path('M0 12.8C0 8.32 0 6.079 0.8719 4.368C1.6389 2.863 2.8628 1.639 4.3681 0.872C6.0794 0 8.3196 0 12.8 0H25.2C29.6804 0 31.9206 0 33.6319 0.872C35.1372 1.639 36.3611 2.863 37.1281 4.368C38 6.079 38 8.32 38 12.8V25.2C38 29.68 38 31.921 37.1281 33.632C36.3611 35.137 35.1372 36.361 33.6319 37.128C31.9206 38 29.6804 38 25.2 38H12.8C8.3196 38 6.0794 38 4.3681 37.128C2.8628 36.361 1.6389 35.137 0.8719 33.632C0 31.921 0 29.68 0 25.2V12.8Z')";
 
 /**
  * Resolve an asset path to a renderable URL:
@@ -32,13 +48,13 @@ function resolveAsset(src: string | undefined): string | undefined {
 export type LockScreenMessageProps = {
   /** Big lock-screen clock, e.g. "9:41". */
   time: string;
-  /** Date line above the clock, e.g. "Tue Apr 1". */
+  /** Date line above the clock, e.g. "Wednesday 7 September". */
   date: string;
   /** Wallpaper image — falls back to the bundled wallpaper.png. */
   wallpaper?: string;
 
-  // Up to three stacked notifications (newest on top). Empty slots — no
-  // sender and no body — are skipped, so 1–3 cards render.
+  // Up to three notifications, newest on top. Empty slots — no sender and
+  // no body — are skipped, so 1–3 cards render.
   n1Sender: string;
   n1Title?: string;
   n1Body: string;
@@ -57,7 +73,7 @@ export type LockScreenMessageProps = {
   n3Time?: string;
   n3Avatar?: string;
 
-  /** Universal Style — base background, clock text color, font. */
+  /** Universal Style — base background and clock text color. */
   clipStyle?: ClipStyle;
 };
 
@@ -72,12 +88,7 @@ type Notif = {
 // Frame offsets (design fps = 60).
 const D_CLOCK = 0;
 const D_NOTIF_START = 14;
-const GHOST_STAGGER = 5;
-
-// Collapsed-deck metrics (iOS lock screen): each card behind the hero is inset
-// (narrower) and pushed down so only a sliver peeks out below it.
-const STACK_PEEK = 34; // px each deeper card sticks out below
-const STACK_INSET = 28; // px each deeper card narrows per side
+const NOTIF_STAGGER = 5;
 
 function collectNotifs(p: LockScreenMessageProps): Notif[] {
   const raw: Notif[] = [
@@ -109,35 +120,26 @@ function collectNotifs(p: LockScreenMessageProps): Notif[] {
 export const LockScreenMessage: React.FC<LockScreenMessageProps> = (props) => {
   const { time, date, wallpaper, clipStyle } = props;
   const frame = useDesignFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width } = useVideoConfig();
+  loadSFPro();
 
   const s = resolveClipStyle(clipStyle, {
     background: "#0c1018",
     color: "#ffffff",
-    fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, sans-serif",
+    fontFamily: "",
     accent: "#ffffff",
   });
 
   const wallpaperSrc =
     resolveAsset(wallpaper) ?? staticFile(DEFAULT_WALLPAPER_SRC);
   const notifs = collectNotifs(props);
-
-  // Clock easing — gentle fade + settle, no bounce.
   const clockIn = interpolate(frame - D_CLOCK, [0, 22], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const clockY = (1 - clockIn) * 16;
 
   return (
-    <AbsoluteFill
-      style={{
-        background: s.background,
-        fontFamily: s.fontFamily,
-        overflow: "hidden",
-      }}
-    >
+    <AbsoluteFill style={{ background: s.background, overflow: "hidden" }}>
       <Img
         src={wallpaperSrc}
         alt=""
@@ -150,349 +152,156 @@ export const LockScreenMessage: React.FC<LockScreenMessageProps> = (props) => {
           objectFit: "cover",
         }}
       />
-
-      {/* Legibility scrims — darken top and bottom so chrome reads over
-          any wallpaper. */}
       <div
         style={{
           position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(180deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.40) 100%)",
-        }}
-      />
-
-      <StatusBar />
-
-      {/* Clock cluster */}
-      <div
-        style={{
-          position: "absolute",
-          top: 158,
+          top: 0,
           left: 0,
-          right: 0,
-          textAlign: "center",
+          width: SCREEN_W,
+          height: SCREEN_H,
+          transform: `scale(${width / SCREEN_W})`,
+          transformOrigin: "top left",
           color: s.color,
-          opacity: clockIn,
-          transform: `translate3d(0, ${snap(clockY)}px, 0)`,
         }}
       >
-        <div
-          style={{
-            fontSize: 42,
-            fontWeight: 600,
-            letterSpacing: "0.01em",
-            textShadow: "0 2px 14px rgba(0,0,0,0.3)",
-          }}
-        >
-          {date}
+        <StatusBar time={time} island width={SCREEN_W} color="white" />
+        <div style={{ opacity: clockIn }}>
+          <div
+            style={{
+              ...sf(20, 600),
+              letterSpacing: 0,
+              position: "absolute",
+              top: 103,
+              width: SCREEN_W,
+              textAlign: "center",
+              lineHeight: "30px",
+            }}
+          >
+            {date}
+          </div>
+          <div
+            style={{
+              ...sf(96, 600),
+              position: "absolute",
+              top: 124,
+              width: SCREEN_W,
+              textAlign: "center",
+              lineHeight: "112px",
+              transform: "scaleX(0.953)",
+            }}
+          >
+            {time}
+          </div>
         </div>
-        <div
-          style={{
-            fontSize: 250,
-            fontWeight: 600,
-            lineHeight: 1,
-            letterSpacing: "-0.02em",
-            marginTop: 2,
-            color: "rgba(255,255,255,0.96)",
-            textShadow: "0 6px 40px rgba(0,0,0,0.32)",
-          }}
-        >
-          {time}
-        </div>
+        {notifs.map((n, i) => (
+          <NotificationCard
+            key={i}
+            notif={n}
+            top={CARD_TOP + i * (CARD_H + CARD_GAP)}
+            frame={frame - D_NOTIF_START - i * NOTIF_STAGGER}
+            fps={fps}
+          />
+        ))}
+        <BottomChrome />
       </div>
-
-      {/* Notification deck — anchored to the lower portion like iOS. */}
-      {notifs.length > 0 && (
-        <div style={{ position: "absolute", left: 36, right: 36, top: 1230 }}>
-          <NotificationStack notifs={notifs} frame={frame} fps={fps} />
-        </div>
-      )}
-
-      <BottomChrome />
     </AbsoluteFill>
   );
 };
 
-function StatusBar() {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 96,
-        padding: "0 56px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "flex-end",
-        color: "#fff",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        {/* Cellular */}
-        <svg width="38" height="26" viewBox="0 0 36 24" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <rect
-              key={i}
-              x={i * 9}
-              y={14 - i * 4}
-              width="6"
-              height={6 + i * 4}
-              rx="1.5"
-              fill="#fff"
-            />
-          ))}
-        </svg>
-        {/* Wifi */}
-        <svg width="34" height="26" viewBox="0 0 32 24" aria-hidden fill="#fff">
-          <path d="M16 19.5l3.2-4a4 4 0 0 0-6.4 0l3.2 4Zm0-9a10 10 0 0 1 7.6 3.5l2.4-3A14 14 0 0 0 16 6.5 14 14 0 0 0 6 14l2.4 3A10 10 0 0 1 16 10.5Z" />
-        </svg>
-        {/* Battery */}
-        <svg width="46" height="26" viewBox="0 0 44 24" aria-hidden>
-          <rect
-            x="1"
-            y="5"
-            width="34"
-            height="14"
-            rx="4"
-            fill="none"
-            stroke="rgba(255,255,255,0.5)"
-            strokeWidth="1.6"
-          />
-          <rect x="3.5" y="7.5" width="27" height="9" rx="2" fill="#fff" />
-          <rect
-            x="37"
-            y="9.5"
-            width="3"
-            height="5"
-            rx="1.5"
-            fill="rgba(255,255,255,0.5)"
-          />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Collapsed iOS deck: the newest notification renders full and readable on
- * top (in flow, so it sets the stack's height); every older one tucks behind
- * it as a narrower, dimmed glass card pushed down so just a sliver peeks out
- * below — the recognizable lock-screen pile.
- */
-function NotificationStack({
-  notifs,
-  frame,
-  fps,
-}: {
-  notifs: Notif[];
-  frame: number;
-  fps: number;
-}) {
-  const ghosts = notifs.slice(1, 3); // up to two cards behind the hero
-  return (
-    <div style={{ position: "relative" }}>
-      {/* Deeper cards first so they paint behind the hero. */}
-      {ghosts.map((_, k) => (
-        <GhostCard key={k} depth={k + 1} frame={frame} fps={fps} />
-      ))}
-      <NotificationCard
-        frame={frame}
-        fps={fps}
-        delay={D_NOTIF_START}
-        notif={notifs[0]!}
-      />
-    </div>
-  );
-}
-
-/** A blank glass card peeking out behind the hero notification. */
-function GhostCard({
-  depth,
-  frame,
-  fps,
-}: {
-  depth: number;
-  frame: number;
-  fps: number;
-}) {
-  const pop = spring({
-    frame: frame - (D_NOTIF_START + depth * GHOST_STAGGER),
-    fps,
-    config: { damping: 18, stiffness: 150, mass: 0.9 },
-  });
-  // Rest at its peek offset; slide up into place from below on entrance.
-  const y = depth * STACK_PEEK + (1 - pop) * 32;
-  const inset = depth * STACK_INSET;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 0,
-        left: inset,
-        right: inset,
-        height: "100%",
-        zIndex: 1,
-        borderRadius: 38,
-        background: `rgba(60,64,76,${0.34 - depth * 0.05})`,
-        border: "1px solid rgba(255,255,255,0.12)",
-        boxShadow: "0 18px 44px rgba(0,0,0,0.20)",
-        backdropFilter: "blur(30px) saturate(150%)",
-        WebkitBackdropFilter: "blur(30px) saturate(150%)",
-        transform: `translate3d(0, ${snap(y)}px, 0)`,
-        opacity: pop,
-        filter: `brightness(${1 - depth * 0.1})`,
-      }}
-    />
-  );
-}
-
-const AVATAR = 82;
-const BADGE = 34;
-
 function NotificationCard({
+  notif,
+  top,
   frame,
   fps,
-  delay,
-  notif,
 }: {
+  notif: Notif;
+  top: number;
   frame: number;
   fps: number;
-  delay: number;
-  notif: Notif;
 }) {
   const pop = spring({
-    frame: frame - delay,
+    frame,
     fps,
     config: { damping: 16, stiffness: 150, mass: 0.9 },
   });
-  const scale = 0.94 + pop * 0.06;
-  const translateY = (1 - pop) * 60;
-
   const avatarSrc = resolveAsset(notif.avatar);
-
+  const heading = notif.title?.trim() ? notif.title : notif.sender;
   return (
     <div
       style={{
-        position: "relative",
-        zIndex: 2,
-        borderRadius: 38,
-        // Neutral frosted glass — light enough to read as iOS material,
-        // dark enough to keep white text legible over any wallpaper.
-        // rgba base survives web-renderer exports; blur is enhancement.
-        background: "rgba(70,74,86,0.34)",
-        border: "1px solid rgba(255,255,255,0.16)",
-        boxShadow: "0 18px 44px rgba(0,0,0,0.22)",
-        backdropFilter: "blur(30px) saturate(150%)",
-        WebkitBackdropFilter: "blur(30px) saturate(150%)",
-        padding: "24px 26px",
+        position: "absolute",
+        left: CARD_X,
+        top,
+        width: CARD_W,
+        minHeight: CARD_H,
+        borderRadius: 22,
+        background: "rgba(49,49,49,0.6)",
+        backdropFilter: "blur(32px)",
+        WebkitBackdropFilter: "blur(32px)",
         display: "flex",
-        gap: 20,
-        alignItems: "flex-start",
+        alignItems: "center",
         opacity: pop,
-        transform: `translate3d(0, ${snap(translateY)}px, 0) scale(${scale})`,
+        transform: `translateY(${(1 - pop) * 22}px) scale(${0.94 + pop * 0.06})`,
         transformOrigin: "center bottom",
       }}
     >
-      {/* Avatar (round, with Messages badge) or app icon (rounded square) */}
-      <div style={{ position: "relative", flexShrink: 0 }}>
-        {avatarSrc ? (
-          <>
-            <Img
-              src={avatarSrc}
-              alt={notif.sender}
-              width={AVATAR}
-              height={AVATAR}
-              style={{
-                width: AVATAR,
-                height: AVATAR,
-                borderRadius: 9999,
-                objectFit: "cover",
-              }}
-            />
-            <Img
-              src={DEFAULT_ICON_SRC}
-              alt=""
-              width={BADGE}
-              height={BADGE}
-              style={{
-                position: "absolute",
-                left: -4,
-                bottom: -4,
-                width: BADGE,
-                height: BADGE,
-                borderRadius: 9,
-                border: "2px solid rgba(255,255,255,0.25)",
-              }}
-            />
-          </>
-        ) : (
-          <Img
-            src={DEFAULT_ICON_SRC}
-            alt={notif.sender}
-            width={AVATAR}
-            height={AVATAR}
-            style={{ width: AVATAR, height: AVATAR, borderRadius: 19 }}
-          />
-        )}
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <Img
+        src={avatarSrc ?? MESSAGES_ICON_SRC}
+        alt=""
+        style={{
+          position: "absolute",
+          left: ICON_X,
+          top: (CARD_H - ICON) / 2,
+          width: ICON,
+          height: ICON,
+          objectFit: "cover",
+          clipPath: avatarSrc ? "circle(50%)" : ICON_CLIP,
+        }}
+      />
+      <div style={{ marginLeft: 59.3, marginRight: 16, flex: 1, minWidth: 0 }}>
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "baseline",
-            gap: 12,
-            marginBottom: 2,
+            gap: 8,
+            position: "relative",
+            top: -1.1,
           }}
         >
           <span
             style={{
-              fontSize: 34,
-              fontWeight: 600,
+              ...sf(16, 600),
+              lineHeight: "22px",
               color: "#fff",
-              letterSpacing: "-0.01em",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}
           >
-            {notif.sender}
+            {heading}
           </span>
           <span
             style={{
-              fontSize: 25,
-              color: "rgba(255,255,255,0.6)",
-              fontWeight: 500,
+              ...sf(11.5, 400),
+              color: "rgba(255,255,255,0.5)",
+              position: "relative",
+              top: -1.5,
               flexShrink: 0,
             }}
           >
             {notif.time}
           </span>
         </div>
-        {notif.title && notif.title.trim() !== "" && (
-          <div
-            style={{
-              fontSize: 32,
-              fontWeight: 600,
-              color: "#fff",
-              letterSpacing: "-0.01em",
-              marginBottom: 2,
-            }}
-          >
-            {notif.title}
-          </div>
-        )}
         <div
           style={{
-            fontSize: 31,
-            color: "rgba(255,255,255,0.9)",
-            fontWeight: 400,
-            lineHeight: 1.32,
-            letterSpacing: "-0.005em",
+            ...sf(14.3, 400),
+            lineHeight: "18.2px",
+            color: "#EAEAEA",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
           }}
         >
           {notif.body}
@@ -504,92 +313,18 @@ function NotificationCard({
 
 function BottomChrome() {
   return (
-    <>
-      {/* Flashlight + Camera quick-action buttons */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 116,
-          left: 0,
-          right: 0,
-          display: "flex",
-          justifyContent: "space-between",
-          padding: "0 70px",
-        }}
-      >
-        {[0, 1].map((i) => (
-          <div
-            key={i}
-            style={{
-              width: 96,
-              height: 96,
-              borderRadius: 9999,
-              background: "rgba(0,0,0,0.30)",
-              border: "1px solid rgba(255,255,255,0.12)",
-              backdropFilter: "blur(18px)",
-              WebkitBackdropFilter: "blur(18px)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#fff",
-            }}
-          >
-            {i === 0 ? <FlashlightIcon /> : <CameraIcon />}
-          </div>
-        ))}
-      </div>
-
-      {/* Home indicator */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 30,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: 300,
-          height: 10,
-          borderRadius: 9999,
-          background: "rgba(255,255,255,0.85)",
-        }}
-      />
-    </>
-  );
-}
-
-function FlashlightIcon() {
-  return (
     <svg
-      width="42"
-      height="42"
-      viewBox="0 0 24 24"
+      width={SCREEN_W}
+      height={SCREEN_H}
+      viewBox={`0 0 ${SCREEN_W} ${SCREEN_H}`}
+      style={{ position: "absolute", inset: 0 }}
       aria-hidden
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
     >
-      <path d="M7 3h10l-1.5 5.5v0a2 2 0 0 1-.5 1.3L13 12v8a1 1 0 0 1-1 1h0a1 1 0 0 1-1-1v-8L9 9.8A2 2 0 0 1 8.5 8.5L7 3Z" />
-      <path d="M12 13.5v2" />
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg
-      width="42"
-      height="42"
-      viewBox="0 0 24 24"
-      aria-hidden
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.2a1 1 0 0 0 .8-.4l.9-1.2a1 1 0 0 1 .8-.4h3.6a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 .8.4h1.2A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-8Z" />
-      <circle cx="12" cy="12.5" r="3.4" />
+      <path d={FLASHLIGHT} fill="white" />
+      <path d={FOCUS_PERSON} fill="white" />
+      <path d={FOCUS_LABEL} fill="white" />
+      <path d={CAMERA} fill="white" />
+      <rect x="129.5" y="840" width="134" height="6" rx="3" fill="white" />
     </svg>
   );
 }
