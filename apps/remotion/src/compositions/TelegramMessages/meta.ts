@@ -3,31 +3,39 @@ import type { TelegramMessagesProps } from "./TelegramMessages";
 
 export const TELEGRAM_MESSAGES_DURATION = 660;
 export const TELEGRAM_MESSAGES_FPS = 60;
-export const TELEGRAM_MESSAGES_WIDTH = 1280;
-export const TELEGRAM_MESSAGES_HEIGHT = 720;
+export const TELEGRAM_MESSAGES_WIDTH = 1080;
+export const TELEGRAM_MESSAGES_HEIGHT = 1920;
 
 export const telegramMessagesDefaultProps: TelegramMessagesProps = {
-  contactName: "sanku",
-  contactAvatar: "https://avatars.githubusercontent.com/aryanranderiya?s=200",
+  contactName: "GAIA",
+  contactAvatar: "imessage-thread/avatars/gaia-avatar.webp",
   messages: [
-    { text: "you free tonight?", side: "left", typingFrames: 50, delay: 30 },
-    { text: "yeah, what's up", side: "right", typingFrames: 55, delay: 150 },
     {
-      text: "wanna watch the new episode?",
-      side: "left",
-      typingFrames: 60,
-      delay: 270,
+      text: "flights to Bangalore tomorrow before 10, cheapest",
+      side: "right",
+      typingFrames: 45,
+      delay: 30,
+      time: "9:41 AM",
     },
-    { text: "always 🍿", side: "right", typingFrames: 48, delay: 400 },
     {
-      text: "coming over in 10",
+      text: "5am Akasa, lands 7:10, ₹5,312 each. Details filled, just pay",
       side: "left",
       typingFrames: 55,
-      delay: 530,
+      delay: 150,
+      time: "9:42 AM",
+      reaction: "👍",
+    },
+    {
+      text: "paid",
+      side: "right",
+      typingFrames: 35,
+      delay: 330,
+      time: "9:43 AM",
     },
   ],
-  orientation: "landscape",
-  scale: 2,
+  orientation: "portrait",
+  scale: 2.9,
+  sounds: true,
 };
 
 export const telegramMessagesInfo: CompositionInfo<TelegramMessagesProps> = {
@@ -62,5 +70,6 @@ export const telegramMessagesInfo: CompositionInfo<TelegramMessagesProps> = {
       min: 0.5,
       max: 3,
     },
+    { kind: "switch", key: "sounds", label: "Message sounds" },
   ],
 };

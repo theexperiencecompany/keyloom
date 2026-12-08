@@ -3,27 +3,40 @@ import type { WhatsAppMessagesProps } from "./WhatsAppMessages";
 
 export const WHATSAPP_MESSAGES_DURATION = 660;
 export const WHATSAPP_MESSAGES_FPS = 60;
-export const WHATSAPP_MESSAGES_WIDTH = 1280;
-export const WHATSAPP_MESSAGES_HEIGHT = 720;
+export const WHATSAPP_MESSAGES_WIDTH = 1080;
+export const WHATSAPP_MESSAGES_HEIGHT = 1920;
 
 export const whatsappMessagesDefaultProps: WhatsAppMessagesProps = {
-  contactName: "sanku",
-  contactAvatar: "https://avatars.githubusercontent.com/aryanranderiya?s=200",
+  contactName: "GAIA",
+  contactAvatar: "imessage-thread/avatars/gaia-avatar.webp",
   messages: [
-    { text: "hey, you up?", side: "left", typingFrames: 50, delay: 30 },
-    { text: "yeah whats up", side: "right", typingFrames: 55, delay: 150 },
-    { text: "wanna grab food?", side: "left", typingFrames: 55, delay: 290 },
-    { text: "always 🍕", side: "right", typingFrames: 48, delay: 430 },
     {
-      text: "on my way 🛵",
+      text: "flights to Bangalore tomorrow before 10, cheapest",
+      side: "right",
+      typingFrames: 45,
+      delay: 30,
+      time: "9:41 AM",
+    },
+    {
+      text: "5am Akasa, lands 7:10, ₹5,312 each. Details filled, just pay",
       side: "left",
-      typingFrames: 50,
-      delay: 560,
+      typingFrames: 55,
+      delay: 150,
+      time: "9:42 AM",
+      reaction: "❤️",
+    },
+    {
+      text: "paid",
+      side: "right",
+      typingFrames: 35,
+      delay: 330,
+      time: "9:43 AM",
     },
   ],
   theme: "light",
-  orientation: "landscape",
-  scale: 2,
+  orientation: "portrait",
+  scale: 2.9,
+  sounds: true,
 };
 
 export const whatsappMessagesInfo: CompositionInfo<WhatsAppMessagesProps> = {
@@ -69,5 +82,6 @@ export const whatsappMessagesInfo: CompositionInfo<WhatsAppMessagesProps> = {
       min: 0.5,
       max: 3,
     },
+    { kind: "switch", key: "sounds", label: "Message sounds" },
   ],
 };

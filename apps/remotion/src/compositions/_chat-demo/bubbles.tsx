@@ -28,12 +28,15 @@ export function DoodleTiles({
   tileH,
   cols,
   rows,
+  opacity = 1,
 }: {
   src: string;
   tileW: number;
   tileH: number;
   cols: number;
   rows: number;
+  /** WhatsApp/Telegram wallpapers are a faint pattern, not a strong tile. */
+  opacity?: number;
 }) {
   const tiles: React.ReactNode[] = [];
   for (let r = 0; r < rows; r++) {
@@ -64,6 +67,7 @@ export function DoodleTiles({
         overflow: "hidden",
         pointerEvents: "none",
         zIndex: 0,
+        opacity,
       }}
     >
       {tiles}
@@ -218,6 +222,8 @@ export function TypingBubble({
   color,
   dotsColor,
   bodyRef,
+  puffs = true,
+  dots,
 }: {
   from: "me" | "them";
   background: string;
@@ -225,6 +231,10 @@ export function TypingBubble({
   color: string;
   dotsColor: string;
   bodyRef?: React.Ref<HTMLDivElement>;
+  /** iMessage's two-circle "puff" tail. WhatsApp/Telegram use a plain bubble. */
+  puffs?: boolean;
+  /** Custom dots (WA/TG bounce); defaults to iMessage's pulse. */
+  dots?: React.ReactNode;
 }) {
   const isMe = from === "me";
   const side = isMe ? "right" : "left";
@@ -236,14 +246,18 @@ export function TypingBubble({
   return (
     <div style={{ position: "relative", display: "inline-block" }}>
       {/* puff tail — two circles trailing off the bottom corner */}
-      <span
-        aria-hidden
-        style={{ ...puff, bottom: -1, [side]: -3, width: 11, height: 11 }}
-      />
-      <span
-        aria-hidden
-        style={{ ...puff, bottom: -6, [side]: -7, width: 6, height: 6 }}
-      />
+      {puffs && (
+        <>
+          <span
+            aria-hidden
+            style={{ ...puff, bottom: -1, [side]: -3, width: 11, height: 11 }}
+          />
+          <span
+            aria-hidden
+            style={{ ...puff, bottom: -6, [side]: -7, width: 6, height: 6 }}
+          />
+        </>
+      )}
       {/* The body is a real message bubble (just without the hooked tail), so
           its size/shape/radius/padding is IDENTICAL to the message it morphs
           into — a single-line reply needs no vertical distortion, only a
@@ -256,7 +270,7 @@ export function TypingBubble({
           tailColor={tailColor}
           color={color}
         >
-          <TypingDots color={dotsColor} />
+          {dots ?? <TypingDots color={dotsColor} />}
         </CurvedBubble>
       </div>
     </div>
@@ -288,6 +302,18 @@ export function DotsToMessage({
   revealFrames,
   topGrouped = false,
   bottomGrouped = false,
+  puffs = true,
+  meta,
+  tailShape,
+  radius,
+  padding,
+  fontSize,
+  lineHeight,
+  dots,
+  metaWidth,
+  metaRight,
+  metaBottom,
+  footer,
 }: {
   from: "me" | "them";
   tail: boolean;
@@ -299,6 +325,21 @@ export function DotsToMessage({
   typing: boolean;
   /** Frames since the dots swapped to the message; undefined = no morph. */
   revealFrames?: number;
+  /** iMessage's puff tail; off for WhatsApp/Telegram. */
+  puffs?: boolean;
+  /** Inline time / ticks rendered inside the bubble. */
+  meta?: React.ReactNode;
+  tailShape?: "imessage" | "whatsapp" | "telegram";
+  radius?: number;
+  padding?: string;
+  fontSize?: number;
+  lineHeight?: number;
+  /** Custom typing indicator (WA/TG bouncing dots instead of iMessage's). */
+  dots?: React.ReactNode;
+  metaWidth?: number;
+  metaRight?: number;
+  metaBottom?: number;
+  footer?: React.ReactNode;
   /** iMessage grouping — flatten the tail-side top/bottom corner when stacked
    *  against a same-sender bubble (see CurvedBubble). */
   topGrouped?: boolean;
@@ -341,6 +382,8 @@ export function DotsToMessage({
       color={color}
       dotsColor={dotsColor}
       bodyRef={ref}
+      puffs={puffs}
+      dots={dots}
     />
   );
 
@@ -353,6 +396,16 @@ export function DotsToMessage({
       color={color}
       topGrouped={topGrouped}
       bottomGrouped={bottomGrouped}
+      meta={meta}
+      metaWidth={metaWidth}
+      metaRight={metaRight}
+      metaBottom={metaBottom}
+      footer={footer}
+      tailShape={tailShape}
+      radius={radius}
+      padding={padding}
+      fontSize={fontSize}
+      lineHeight={lineHeight}
     >
       {text}
     </CurvedBubble>
@@ -552,10 +605,6 @@ export function ReadReceipt({
 // SHARP point at the outer-bottom, then a concave hook curves back up to the
 // bubble's side. The outer arc runs straight into the tip (no rounding) so the
 // point stays crisp like the real thing.
-const TAIL_THEM =
-  "M 20 0 L 20 2 A 16 16 0 0 1 3.8 18 L 0.5 16.2 A 10 10 0 0 0 7 8 L 7 0 Z";
-const TAIL_ME =
-  "M 0 0 L 0 2 A 16 16 0 0 0 16.2 18 L 19.5 16.2 A 10 10 0 0 1 13 8 L 13 0 Z";
 
 interface CurvedBubbleProps {
   from: "me" | "them";
@@ -573,6 +622,21 @@ interface CurvedBubbleProps {
   /** Same, but a same-sender bubble directly BELOW — flatten the bottom corner
    *  on the tail side. */
   bottomGrouped?: boolean;
+  /** Corner radius override for platform-authentic shapes (WA ~7.5, TG ~12).
+   *  Defaults to the iMessage 18. */
+  radius?: number;
+  /** Tail silhouette: iMessage's wick, WhatsApp's beak, or Telegram's comma. */
+  tailShape?: "imessage" | "whatsapp" | "telegram";
+  /** Bubble padding override (WA/Telegram hug text tighter than iMessage). */
+  padding?: string;
+  fontSize?: number;
+  lineHeight?: number;
+  /** Reserved inline width for the timestamp (keeps it on the last line). */
+  metaWidth?: number;
+  metaRight?: number;
+  metaBottom?: number;
+  /** In-flow content after the text (e.g. Telegram's in-bubble reactions). */
+  footer?: React.ReactNode;
 }
 
 // Corner radii: full rounded corner vs the small "grouped" corner used where
@@ -589,14 +653,22 @@ export function CurvedBubble({
   color,
   children,
   meta,
+  metaWidth = 0,
+  metaRight = 9,
+  metaBottom = 4,
+  footer,
   maxWidthPct = 100,
   topGrouped = false,
   bottomGrouped = false,
+  radius = BUBBLE_R,
+  tailShape = "imessage",
+  padding = "5px 13px 6px",
+  fontSize = 15.5,
+  lineHeight = 20,
 }: CurvedBubbleProps) {
   const isMe = from === "me";
-  const topTail = topGrouped ? BUBBLE_R_GROUPED : BUBBLE_R;
-  const botTail = bottomGrouped ? BUBBLE_R_GROUPED : BUBBLE_R;
-  // Flatten only the corners on the tail side (right for me, left for them).
+  const topTail = topGrouped ? BUBBLE_R_GROUPED : radius;
+  const botTail = bottomGrouped ? BUBBLE_R_GROUPED : radius;
   const groupedRadii: React.CSSProperties = isMe
     ? {
         borderTopRightRadius: topTail,
@@ -606,59 +678,117 @@ export function CurvedBubble({
         borderTopLeftRadius: topTail,
         borderBottomLeftRadius: botTail,
       };
+
   const innerStyle: React.CSSProperties = {
     color,
-    padding: "5px 13px 6px",
-    borderRadius: 18,
-    fontSize: 15.5,
-    lineHeight: "20px",
+    padding,
+    borderRadius: radius,
+    fontSize,
+    lineHeight: `${lineHeight}px`,
     letterSpacing: "-0.01em",
     wordBreak: "break-word",
     position: "relative",
     whiteSpace: "pre-wrap",
   };
-  const inner = (
-    <>
-      {children}
-      {meta && (
-        <span
-          style={{
-            display: "inline-block",
-            verticalAlign: "bottom",
-            marginLeft: 6,
-            marginRight: -2,
-            marginBottom: -1,
-            fontSize: 11,
-            lineHeight: "14px",
-            letterSpacing: "-0.01em",
-            whiteSpace: "nowrap",
-            opacity: 0.95,
-          }}
-        >
-          {meta}
-        </span>
-      )}
-    </>
-  );
 
   return (
     <div className="relative" style={{ maxWidth: `${maxWidthPct}%` }}>
-      <div style={{ ...innerStyle, ...groupedRadii, background }}>{inner}</div>
+      <div style={{ ...innerStyle, ...groupedRadii, background }}>
+        {children}
+        {/* Invisible inline spacer reserves the timestamp's width on the last
+            line, so the absolute meta below lands on the text baseline instead
+            of pushing a new line. */}
+        {meta && metaWidth > 0 && (
+          <span
+            aria-hidden
+            style={{
+              display: "inline-block",
+              width: metaWidth,
+              height: 1,
+              verticalAlign: "baseline",
+            }}
+          />
+        )}
+        {meta && (
+          <span
+            style={{
+              position: "absolute",
+              right: metaRight,
+              bottom: metaBottom,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 3,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {meta}
+          </span>
+        )}
+        {footer}
+      </div>
       {tail && (
-        <span
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            bottom: 0,
-            [isMe ? "right" : "left"]: -7,
-            width: 20,
-            height: 18,
-            background: tailColor,
-            clipPath: `path('${isMe ? TAIL_ME : TAIL_THEM}')`,
-          }}
+        <Wick
+          side={isMe ? "right" : "left"}
+          color={tailColor}
+          shape={
+            tailShape === "whatsapp"
+              ? "whatsapp"
+              : tailShape === "telegram"
+                ? "telegram"
+                : "imessage"
+          }
+          radius={radius}
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Bubble tail drawn as a single overlapping shape filled with the bubble's own
+ * colour. It tucks ~6px inside the body so the union is seamless (no seam, no
+ * orphan pixels). WhatsApp's wick is short and wide, Telegram's is taller and
+ * narrower; iMessage keeps its hooked wick.
+ */
+function Wick({
+  side,
+  color,
+  shape,
+  radius,
+}: {
+  side: "left" | "right";
+  color: string;
+  shape: "imessage" | "whatsapp" | "telegram";
+  radius: number;
+}) {
+  const geo =
+    shape === "whatsapp"
+      ? { w: radius * 1.55, h: radius * 1.7, overlap: radius * 0.8 }
+      : shape === "telegram"
+        ? { w: radius * 0.38, h: radius * 0.95, overlap: radius * 0.3 }
+        : { w: 20, h: 18, overlap: 13 };
+
+  const left = side === "left";
+  // Local coordinates: the body edge sits at `overlap` from the outer side.
+  // Rounded tip: the outer edge lands just above the point, a short quadratic
+  // wraps it, then the inner edge sweeps back up into the body.
+  const d = left
+    ? `M${geo.w} 0 C${geo.w * 0.62} ${geo.h * 0.3} ${geo.w * 0.36} ${geo.h * 0.66} 0 ${geo.h * 0.88} Q0 ${geo.h} ${geo.w * 0.2} ${geo.h} C${geo.w * 0.52} ${geo.h} ${geo.w * 0.84} ${geo.h * 0.78} ${geo.w} ${geo.h * 0.5} Z`
+    : `M0 0 C${geo.w * 0.38} ${geo.h * 0.3} ${geo.w * 0.64} ${geo.h * 0.66} ${geo.w} ${geo.h * 0.88} Q${geo.w} ${geo.h} ${geo.w * 0.8} ${geo.h} C${geo.w * 0.48} ${geo.h} ${geo.w * 0.16} ${geo.h * 0.78} 0 ${geo.h * 0.5} Z`;
+
+  return (
+    <span
+      aria-hidden
+      style={{
+        position: "absolute",
+        bottom: -0.5,
+        [left ? "left" : "right"]: -geo.overlap,
+        width: geo.w,
+        height: geo.h,
+        background: color,
+        clipPath: `path('${d}')`,
+      }}
+    />
   );
 }
 
@@ -862,4 +992,235 @@ export function TypingDots({ color }: { color: string }) {
   );
 }
 
+/* =========================================================================
+ * Reaction badges
+ * ========================================================================= */
+
+/**
+ * WhatsApp: 24pt white pill hanging off the bubble's bottom corner, 12pt
+ * radius, 9pt side padding, emoji 16, count 12 in #667781, no tail.
+ */
+export function WhatsAppReaction({
+  emoji,
+  side,
+  scale = 1,
+  dark = false,
+}: {
+  emoji: string;
+  side: "left" | "right";
+  scale?: number;
+  dark?: boolean;
+}) {
+  const u = (n: number) => n * scale;
+  return (
+    <span
+      aria-hidden
+      style={{
+        position: "absolute",
+        zIndex: 5,
+        bottom: -u(18),
+        [side === "left" ? "left" : "right"]: u(8),
+        height: u(24),
+        minWidth: u(24),
+        padding: `0 ${u(9)}px`,
+        borderRadius: u(12),
+        background: dark ? "#363638" : "#FFFFFF",
+        boxShadow: dark ? "none" : "0 1px 3px rgba(0,0,0,.08)",
+        border: dark ? "1px solid rgba(255,255,255,.08)" : "none",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: u(16),
+        lineHeight: 1,
+      }}
+    >
+      {emoji}
+    </span>
+  );
+}
+
+/**
+ * Telegram: pills live INSIDE the bubble as a left-aligned row under the text.
+ * 30pt tall, capsule radius, accent at 10%, emoji 20, count 11 medium.
+ */
+export function TelegramReactionRow({
+  emoji,
+  count = 1,
+  scale = 1,
+  outgoing = false,
+}: {
+  emoji: string;
+  count?: number;
+  scale?: number;
+  outgoing?: boolean;
+}) {
+  const u = (n: number) => n * scale;
+  const accent = outgoing ? "#3DAA56" : "#0088FF";
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: u(2),
+        height: u(30),
+        padding: `0 ${u(11)}px`,
+        borderRadius: u(15),
+        background: outgoing ? "rgba(61,170,86,.12)" : "rgba(0,136,255,.10)",
+        color: accent,
+        fontSize: u(11),
+        fontWeight: 500,
+        marginTop: u(6),
+      }}
+    >
+      <span style={{ fontSize: u(20), lineHeight: 1 }}>{emoji}</span>
+      {count > 1 && <span>{count}</span>}
+    </span>
+  );
+}
+
 /* ----- Shared composer icons (user-provided paths) ----- */
+
+/* =========================================================================
+ * Platform-authentic ticks, checks and reaction pills (WhatsApp/Telegram)
+ * ========================================================================= */
+
+/** WhatsApp double-tick: single grey → double grey → double blue (read). */
+
+/**
+ * WhatsApp/Telegram typing indicator: three dots that bounce vertically in
+ * sequence (translateY), not iMessage's in-place pulse.
+ */
+export function BouncingDots({
+  color,
+  size = 7,
+}: {
+  color: string;
+  size?: number;
+}) {
+  const frame = useDesignFrame();
+  const period = 42; // 0.7s at 60fps
+  const stagger = 7;
+  return (
+    <span
+      role="status"
+      aria-label="typing"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: size * 0.62,
+        height: size * 2.2,
+      }}
+    >
+      {[0, 1, 2].map((i) => {
+        const t = (((frame - i * stagger) % period) + period) % period;
+        const phase = t / period;
+        // One smooth hop per cycle, flat for the rest.
+        const lift = Math.max(0, Math.sin(phase * Math.PI * 2)) * size * 0.8;
+        return (
+          <span
+            key={i}
+            style={{
+              width: size,
+              height: size,
+              borderRadius: 9999,
+              background: color,
+              transform: `translateY(${-lift}px)`,
+              opacity: 0.85,
+              display: "inline-block",
+            }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+export function WhatsAppTicks({
+  state,
+}: {
+  state: "sent" | "delivered" | "read";
+}) {
+  const color = state === "read" ? "#53bdeb" : "rgba(0,0,0,0.45)";
+  const check = (x: number) => (
+    <path
+      d={`M${x + 9.67} 0.65  L${x + 3.5} 6.35  L${x + 1.2} 4.28  L${x + 0} 5.35  L${x + 3.5} 8.55  L${x + 10.87} 1.72  Z`}
+      fill={color}
+    />
+  );
+  return (
+    <span
+      aria-hidden
+      style={{ display: "inline-flex", alignItems: "center", marginLeft: 2 }}
+    >
+      <svg width="18" height="11" viewBox="0 0 18 11" fill="none">
+        {check(0)}
+        {state !== "sent" && check(6)}
+      </svg>
+    </span>
+  );
+}
+
+/** Telegram double-check: single grey → double grey → double blue-green (read). */
+export function TelegramChecks({ read }: { read: boolean }) {
+  const color = read ? "#4FC3F7" : "#858E99";
+  return (
+    <span
+      aria-hidden
+      style={{ display: "inline-flex", alignItems: "center", marginLeft: 2 }}
+    >
+      <svg width="18" height="10" viewBox="0 0 18 10" fill="none">
+        <path
+          d="M6.5 6.8 3.2 3.9 2.1 4.9 6.5 8.9 12.6 1.6 11.5 0.6Z"
+          fill={color}
+        />
+        <path
+          d="M11.5 6.8 8.2 3.9 7.1 4.9 11.5 8.9 17.6 1.6 16.5 0.6Z"
+          fill={color}
+        />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * Long-press emoji reaction pill (WhatsApp/Telegram style): small white pill
+ * with a hairline border overlapping the bubble's bottom corner.
+ */
+export function ReactionPill({
+  emoji,
+  placement = "overlap",
+  ringColor = "#FFFFFF",
+}: {
+  emoji: string;
+  /** WhatsApp overlaps the bubble's bottom edge; Telegram floats below it. */
+  placement?: "overlap" | "below";
+  /** Ring that separates the pill from the bubble underneath. */
+  ringColor?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        position: "absolute",
+        zIndex: 10,
+        bottom: placement === "below" ? -20 : -10,
+        left: -12,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: 26,
+        height: 22,
+        padding: "0 6px",
+        borderRadius: 9999,
+        background: "#FFFFFF",
+        border: `1.5px solid ${ringColor}`,
+        boxShadow: "0 1px 2px rgba(0,0,0,0.14)",
+        fontSize: 13,
+        lineHeight: "22px",
+      }}
+    >
+      {emoji}
+    </span>
+  );
+}

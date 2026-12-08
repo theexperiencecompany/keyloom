@@ -20,10 +20,14 @@ export { asset } from "../../lib/asset";
 export {
   BubbleEnter,
   BubbleReveal,
+  CurvedBubble,
   DotsToMessage,
   ImageBubble,
+  ReactionPill,
   ReadReceipt,
+  TelegramChecks,
   TypingBubble,
+  WhatsAppTicks,
 } from "./bubbles";
 export type { ChatMessageItem } from "./types";
 
@@ -41,6 +45,7 @@ export function ChatDemo({
   headerAvatar,
   theme,
   clip,
+  designWidth,
 }: ChatDemoProps) {
   switch (platform) {
     case "whatsapp":
@@ -50,6 +55,7 @@ export function ChatDemo({
           title={title}
           headerAvatar={headerAvatar ?? DEFAULT_AVATAR}
           clip={clip}
+          designWidth={designWidth}
         />
       );
     case "slack":
@@ -70,6 +76,7 @@ export function ChatDemo({
           title={title}
           headerAvatar={headerAvatar ?? DEFAULT_AVATAR}
           clip={clip}
+          designWidth={designWidth}
         />
       );
   }

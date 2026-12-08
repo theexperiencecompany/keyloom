@@ -4,126 +4,169 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Img, staticFile } from "remotion";
 import type { ClipStyleDefaults } from "../../../clip-style";
 import { asset } from "../../../lib/asset";
-import { BubbleEnter, CurvedBubble, DoodleTiles, TypingDots } from "../bubbles";
+import {
+  BouncingDots,
+  BubbleEnter,
+  DoodleTiles,
+  DotsToMessage,
+  TelegramReactionRow,
+} from "../bubbles";
+import { ChatStatusBar, HomeIndicator } from "../chrome";
 import { AttachmentIcon, EmojiIcon, MicIcon } from "../icons";
+import { DocumentBubble, PhotoBubble, VoiceBubble } from "../media";
 import { curvedThread } from "../threads";
 import type { ChatMessageItem } from "../types";
 
 /* =========================================================================
- * Telegram — iMessage bubble shape + Telegram SVG palette and chrome.
- * Source: .context/attachments/Telegram Chat.svg
+ * Telegram (iOS) — measured from "Telegram UI Screens.svg" at 375pt.
+ *
+ *  bubble      radius 18, pad 6/9/7/10, 17pt text / 22pt line
+ *  tail        tall narrow wick merged into the body
+ *  meta        inline on the last line, 11pt, green #2DA430 on outgoing
+ *  reactions   INSIDE the bubble, left-aligned row under the text
+ *  composer    paperclip #8E8E93 · pill 32 (#F7F7F7 + #D6D9DC) · mic
  * ========================================================================= */
+
+type Props = {
+  messages: ChatMessageItem[];
+  title?: string;
+  headerAvatar?: string;
+  clip: ClipStyleDefaults;
+  designWidth?: number;
+};
 
 export function TelegramDemo({
   messages,
   title,
   headerAvatar,
   clip,
-}: {
-  messages: ChatMessageItem[];
-  title?: string;
-  headerAvatar?: string;
-  clip: ClipStyleDefaults;
-}) {
-  // Palette extracted from Telegram Chat.svg. The universal Style overrides the
-  // chat-screen wallpaper (blueOverlay), primary text, root font, and the
-  // Telegram-blue accent (header/composer icons). Bubbles/meta stay authentic.
-  const chromeBg = "#F6F6F6";
+  designWidth = 375,
+}: Props) {
+  const K = designWidth / 375;
+  const u = (n: number) => n * K;
+
+  const chromeBg = "#F7F7F7";
   const blueOverlay = clip.background;
-  const myBubble = "#E1FEC6";
+  const myBubble = "#D9FDD3";
   const theirBubble = "#FFFFFF";
   const textColor = clip.color;
-  const metaColor = "#858E99";
-  const myMeta = "#3EAA3C";
-  const accent = clip.accent;
+  const metaColor = "#8E8E93";
+  const myMeta = "#2DA430";
+  const accent = "#007AFF";
   const fontStack = clip.fontFamily;
 
+  // Device chrome only at phone scale: the 16:9 crop is a desktop-style frame.
+  const isPhone = designWidth < 420;
   const grouped = curvedThread(messages);
+  const anyoneTyping = messages.some((m) => m.typing);
+
+  const meta = (m: ChatMessageItem, isMe: boolean) => {
+    if (!m.time && !m.ticks) return undefined;
+    return (
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: u(3),
+          fontSize: u(11),
+          lineHeight: `${u(14)}px`,
+          color: isMe ? myMeta : metaColor,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {m.time ?? ""}
+        {isMe && m.ticks && <Checks read={m.ticks === "read"} size={u(15)} />}
+      </span>
+    );
+  };
 
   return (
     <div
       className="flex h-full flex-col"
       style={{ fontFamily: fontStack, color: textColor, background: chromeBg }}
     >
-      {/* iOS header */}
-      <div className="flex shrink-0 flex-col" style={{ background: chromeBg }}>
+      {isPhone && (
+        <ChatStatusBar time="9:41" width={designWidth} background={chromeBg} />
+      )}
+
+      {/* Nav bar */}
+      <div
+        className="flex shrink-0 items-center"
+        style={{
+          background: chromeBg,
+          padding: `${u(6)}px ${u(8)}px`,
+          gap: u(8),
+        }}
+      >
+        <div className="flex items-center" style={{ color: accent, gap: u(4) }}>
+          <svg width={u(10)} height={u(17)} viewBox="0 0 12 20" fill="none">
+            <path
+              d="M10 2 2 10l8 8"
+              stroke={accent}
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span style={{ fontSize: u(17), letterSpacing: "-0.01em" }}>
+            Chats
+          </span>
+        </div>
         <div
-          className="grid items-center"
           style={{
-            gridTemplateColumns: "1fr auto 1fr",
-            padding: "6px 12px 8px",
-            gap: 8,
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
           }}
         >
-          <div className="flex items-center" style={{ color: accent }}>
-            <svg
-              width="12"
-              height="20"
-              viewBox="0 0 12 20"
-              aria-hidden
-              fill="none"
-            >
-              <path
-                d="M10 2 2 10l8 8"
-                stroke={accent}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span
-              style={{ fontSize: 17, marginLeft: 8, letterSpacing: "-0.01em" }}
-            >
-              Back
-            </span>
-          </div>
-          <div className="flex flex-col items-center" style={{ minWidth: 0 }}>
-            <span
-              style={{
-                fontSize: 17,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-                color: textColor,
-                maxWidth: 160,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {title ?? "GAIA"}
-            </span>
-            <span style={{ fontSize: 12, color: metaColor, marginTop: 1 }}>
-              last seen recently
-            </span>
+          <div
+            style={{
+              fontSize: u(17),
+              fontWeight: 600,
+              letterSpacing: "-0.01em",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              maxWidth: u(200),
+            }}
+          >
+            {title ?? "GAIA"}
           </div>
           <div
-            className="flex items-center justify-end"
-            style={{ color: accent }}
+            style={{
+              fontSize: u(13),
+              color: anyoneTyping ? accent : metaColor,
+              marginTop: u(1),
+            }}
           >
-            <div
-              className="overflow-hidden rounded-full"
-              style={{ width: 32, height: 32 }}
-            >
-              <Img
-                src={asset(headerAvatar) ?? ""}
-                crossOrigin="anonymous"
-                alt=""
-                style={{ width: 32, height: 32, objectFit: "cover" }}
-              />
-            </div>
+            {anyoneTyping ? "typing…" : "last seen recently"}
           </div>
         </div>
-        <div style={{ height: 0.5, background: "rgba(60,60,67,0.18)" }} />
+        <Img
+          src={asset(headerAvatar) ?? ""}
+          crossOrigin="anonymous"
+          alt=""
+          style={{
+            width: u(36),
+            height: u(36),
+            borderRadius: 9999,
+            objectFit: "cover",
+            flexShrink: 0,
+          }}
+        />
       </div>
+      <div style={{ height: 0.5, background: "rgba(60,60,67,.18)" }} />
 
-      {/* Chat area: blue overlay + Telegram doodle pattern */}
+      {/* Thread */}
       <div
-        className="relative flex flex-1 flex-col overflow-y-auto px-3 pb-3"
+        className="relative flex flex-1 flex-col overflow-y-auto"
         style={{
           scrollbarWidth: "none",
-          gap: 8,
+          gap: u(4),
           backgroundColor: blueOverlay,
-          paddingTop: 8,
+          padding: `${u(4)}px ${u(14)}px ${u(28)}px`,
         }}
       >
         <DoodleTiles
@@ -132,10 +175,16 @@ export function TelegramDemo({
           tileH={752}
           cols={3}
           rows={2}
+          opacity={0.5}
         />
         <div
           className="relative flex flex-1 flex-col"
-          style={{ gap: 8, zIndex: 2 }}
+          style={{
+            gap: u(4),
+            zIndex: 2,
+            justifyContent: "flex-end",
+            minHeight: 0,
+          }}
         >
           {grouped.map((group, gi) => {
             const isMe = group.from === "me";
@@ -146,44 +195,93 @@ export function TelegramDemo({
                   "flex flex-col",
                   isMe ? "items-end" : "items-start",
                 )}
-                style={{ gap: 2 }}
+                style={{ gap: u(2) }}
               >
                 {group.items.map((m, i) => {
-                  const isLast = i === group.items.length - 1;
-                  const showMeta = !m.typing && m.time;
+                  const bubbleBg = isMe ? myBubble : theirBubble;
                   return (
                     <BubbleEnter
                       key={m.id ?? `${gi}-${i}`}
                       enterFrames={m.enterFrames}
                       from={group.from}
                     >
-                      <CurvedBubble
-                        from={group.from}
-                        tail={isLast}
-                        background={isMe ? myBubble : theirBubble}
-                        tailColor={isMe ? myBubble : theirBubble}
-                        color={textColor}
-                        meta={
-                          showMeta ? (
-                            <span
-                              style={{
-                                color: isMe ? myMeta : metaColor,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 3,
-                              }}
-                            >
-                              {m.time ?? ""}
-                            </span>
-                          ) : undefined
-                        }
-                      >
-                        {m.typing ? (
-                          <TypingDots color={isMe ? myMeta : metaColor} />
+                      <div style={{ position: "relative" }}>
+                        {m.image ? (
+                          <PhotoBubble
+                            src={m.image}
+                            time={m.time}
+                            caption={m.text}
+                            forwarded={m.forwarded}
+                            outgoing={isMe}
+                            radius={u(18)}
+                            scale={K}
+                          />
+                        ) : m.voice ? (
+                          <VoiceBubble
+                            seconds={m.voice}
+                            time={m.time}
+                            outgoing={isMe}
+                            radius={u(18)}
+                            scale={K}
+                            platform="telegram"
+                          />
+                        ) : m.document ? (
+                          <DocumentBubble
+                            name={m.document.name}
+                            size={m.document.size}
+                            time={m.time}
+                            outgoing={isMe}
+                            radius={u(18)}
+                            scale={K}
+                          />
                         ) : (
-                          m.text
+                          <DotsToMessage
+                            from={group.from}
+                            tail
+                            background={bubbleBg}
+                            tailColor={bubbleBg}
+                            color={textColor}
+                            dotsColor={metaColor}
+                            text={m.text}
+                            typing={!!m.typing}
+                            revealFrames={m.revealFrames}
+                            puffs={false}
+                            tailShape="telegram"
+                            radius={u(18)}
+                            padding={`${u(6)}px ${u(9)}px ${u(7)}px ${u(10)}px`}
+                            fontSize={u(17)}
+                            lineHeight={u(22)}
+                            meta={m.typing ? undefined : meta(m, isMe)}
+                            metaWidth={
+                              m.typing
+                                ? 0
+                                : (m.time?.length ?? 0) * u(6.4) +
+                                  (m.ticks ? u(17) : 0) +
+                                  u(8)
+                            }
+                            metaRight={u(9)}
+                            metaBottom={u(3) + (m.reaction ? u(34) : 0)}
+                            footer={
+                              m.reaction ? (
+                                <div
+                                  style={{ display: "block", clear: "both" }}
+                                >
+                                  <TelegramReactionRow
+                                    emoji={m.reaction}
+                                    scale={K}
+                                    outgoing={isMe}
+                                  />
+                                </div>
+                              ) : undefined
+                            }
+                            dots={
+                              m.typing ? (
+                                <BouncingDots color={metaColor} size={u(6)} />
+                              ) : undefined
+                            }
+                          />
                         )}
-                      </CurvedBubble>
+                      </div>
                     </BubbleEnter>
                   );
                 })}
@@ -193,58 +291,65 @@ export function TelegramDemo({
         </div>
       </div>
 
+      {/* Composer */}
       <div
-        className="flex shrink-0 items-center gap-2 px-2 pt-2 pb-1.5"
-        style={{ background: chromeBg }}
+        className="flex shrink-0 items-center"
+        style={{
+          background: chromeBg,
+          padding: `${u(6)}px ${u(8)}px ${u(8)}px`,
+          gap: u(8),
+        }}
       >
-        <button
-          type="button"
-          aria-label="Attach"
-          className="flex cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/[0.06]"
-          style={{ width: 30, height: 30, color: accent }}
-        >
-          <AttachmentIcon />
-        </button>
+        <span style={{ color: "#8E8E93", display: "flex" }}>
+          <AttachmentIcon size={u(22)} />
+        </span>
         <div
-          className="flex flex-1 items-center justify-between gap-2"
           style={{
-            background: "#FFFFFF",
-            border: "0.5px solid #D1D1D6",
-            borderRadius: 16,
-            padding: "0 12px",
-            height: 32,
-            color: metaColor,
+            flex: 1,
+            height: u(32),
+            borderRadius: u(16),
+            background: "#F7F7F7",
+            border: "0.5px solid #D6D9DC",
+            display: "flex",
+            alignItems: "center",
+            padding: `0 ${u(10)}px`,
+            gap: u(8),
           }}
         >
-          <input
-            type="text"
-            placeholder="Message"
-            className="chat-demo-input min-w-0 flex-1 border-0 bg-transparent p-0 outline-none placeholder:text-[#858E99]"
+          <span
             style={{
-              fontSize: 15,
-              color: "#000",
-              letterSpacing: "-0.01em",
-              fontFamily: "inherit",
+              flex: 1,
+              fontSize: u(17),
+              color: "#8E8E93",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
             }}
-          />
-          <button
-            type="button"
-            aria-label="Emoji"
-            className="flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/[0.06]"
-            style={{ color: metaColor, width: 22, height: 22 }}
           >
-            <EmojiIcon size={18} />
-          </button>
+            Message
+          </span>
+          <span style={{ color: "#8E8E93", display: "flex" }}>
+            <EmojiIcon size={u(20)} />
+          </span>
         </div>
-        <button
-          type="button"
-          aria-label="Voice"
-          className="flex cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/[0.06]"
-          style={{ width: 30, height: 30, color: accent }}
-        >
-          <MicIcon />
-        </button>
+        <span style={{ color: "#8E8E93", display: "flex" }}>
+          <MicIcon size={u(22)} />
+        </span>
       </div>
+      {isPhone && <HomeIndicator scale={K} background={chromeBg} />}
     </div>
+  );
+}
+
+/** Telegram read receipts: green #21C004 when read, grey otherwise. */
+function Checks({ read, size }: { read: boolean; size: number }) {
+  const color = read ? "#21C004" : "#8E8E93";
+  return (
+    <svg width={size} height={size * 0.62} viewBox="0 0 18 11" fill="none">
+      <path
+        d="M6.9 7.1 3.4 4 2.2 5.1 6.9 9.4 13.4 1.7 12.2 0.6Z"
+        fill={color}
+      />
+      <path d="M12.4 7.1 9 4 7.8 5.1 12.4 9.4 18 1.7 16.8 0.6Z" fill={color} />
+    </svg>
   );
 }

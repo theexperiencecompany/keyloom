@@ -22,6 +22,18 @@ export interface ChatMessageItem {
    * messages that actually showed a typing phase.
    */
   revealFrames?: number;
+  /** Delivery state for outgoing ticks/checks. Derived per platform. */
+  ticks?: "sent" | "delivered" | "read";
+  /** Optional emoji reaction pill overlapping the bubble corner. */
+  reaction?: string;
+  /** Centered day chip ("TODAY") rendered above this message. */
+  divider?: string;
+  /** Voice-note length in seconds. */
+  voice?: number;
+  /** Forwarded label above the caption. */
+  forwarded?: boolean;
+  /** File card (name + size), rendered as a document bubble. */
+  document?: { name: string; size: string };
 }
 
 export interface ChatDemoProps {
@@ -38,4 +50,6 @@ export interface ChatDemoProps {
    * tint.
    */
   clip: ClipStyleDefaults;
+  /** Logical width the platform lays out at (375 = phone reference). */
+  designWidth?: number;
 }
