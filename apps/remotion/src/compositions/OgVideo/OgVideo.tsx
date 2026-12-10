@@ -21,8 +21,7 @@ import { loadOgFonts } from "./fonts";
  * 6.80  hold on heygaia.io
  */
 
-export const OG_FPS = 60;
-export const OG_TOTAL = 6.8;
+import { OG_FPS, OG_TOTAL } from "./constants";
 
 const LINES = [
   "38 emails. 2 need you.",
