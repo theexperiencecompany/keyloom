@@ -1,6 +1,6 @@
 import type { CompositionInfo } from "../../schema";
-import type { OgVideoProps } from "./OgVideo";
 import { OG_FPS, OG_TOTAL } from "./constants";
+import type { OgVideoProps } from "./OgVideo";
 
 export const OG_VIDEO_WIDTH = 1920;
 export const OG_VIDEO_HEIGHT = 1008;
