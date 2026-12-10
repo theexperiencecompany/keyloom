@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   AbsoluteFill,
   Easing,
@@ -52,9 +51,9 @@ export const OgVideo: React.FC<OgVideoProps> = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  useEffect(() => {
-    loadOgFonts();
-  }, []);
+  // Remotion delayRender is safe to start during render and loadOgFonts is cached.
+  // Avoid useEffect: this composition is imported by a Next.js server route.
+  loadOgFonts();
 
   const poster = frame === 0;
   const gone = range(t, T.out);
