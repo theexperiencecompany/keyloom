@@ -17,6 +17,10 @@ const KB_PAD_X = 16;
 
 export type KeyboardTheme = "light" | "dark";
 
+/** Rendered height of the keyboard at a given width, for layouts that make room for it. */
+export const keyboardHeight = (width: number) =>
+  (KB_H * Math.max(0, width - KB_PAD_X * 2)) / KB_W;
+
 type KeyKind = "letter" | "fn" | "space" | "return";
 
 type KKey = {
@@ -286,7 +290,7 @@ export function Keyboard({
   }, [frame, fixed]);
 
   const w = fixed ? width : measuredW;
-  const scale = Math.max(0, w - KB_PAD_X * 2) / KB_W;
+  const scale = keyboardHeight(w) / KB_H;
   const p = PALETTES[theme];
 
   const active =

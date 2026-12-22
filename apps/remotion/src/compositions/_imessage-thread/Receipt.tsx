@@ -10,12 +10,15 @@ export function Receipt({
   status,
   time,
   progress = 1,
+  text,
 }: {
   status: "delivered" | "read";
   /** e.g. "3:14 PM"; only used for "read". */
   time?: string;
   /** 0..1 fade-in. */
   progress?: number;
+  /** Replaces "Read <time>" when status is "read". */
+  text?: string;
 }) {
   return (
     <div
@@ -34,6 +37,8 @@ export function Receipt({
     >
       {status === "delivered" ? (
         <span style={{ fontWeight: 600 }}>Delivered</span>
+      ) : text ? (
+        <span style={{ fontWeight: 600 }}>{text}</span>
       ) : (
         <>
           <span style={{ fontWeight: 600 }}>Read</span>

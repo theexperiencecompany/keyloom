@@ -25,6 +25,10 @@ const AVAILABLE = new Set([
   "2708-fe0f", // ✈️
   "2705", // ✅
   "203c-fe0f", // ‼️
+  "1f643", // 🙃
+  "1f942", // 🥂
+  "1f4ce", // 📎
+  "1f62d", // 😭
 ]);
 
 const codepoints = (s: string) =>

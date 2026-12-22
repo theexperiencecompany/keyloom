@@ -7,9 +7,9 @@ export const SENT_BLUE = "#0A7CFF";
 export const META_GREY = "#8E8E93";
 
 // Tail silhouettes (same as gaia-ui chat-demo), drawn via clip-path.
-const TAIL_LEFT =
+export const TAIL_LEFT =
   "M 20 0 L 20 2 A 16 16 0 0 1 4 18 L 0 18 L 0 17.54 A 10 10 0 0 0 7 8 L 7 0 Z";
-const TAIL_RIGHT =
+export const TAIL_RIGHT =
   "M 0 0 L 0 2 A 16 16 0 0 0 16 18 L 20 18 L 20 17.54 A 10 10 0 0 1 13 8 L 13 0 Z";
 
 // iOS 26 droplet tails, traced from the reference SVG: origin at the body's bottom
