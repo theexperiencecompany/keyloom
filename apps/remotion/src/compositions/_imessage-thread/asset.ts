@@ -6,6 +6,3 @@ export const threadAsset = (path: string) =>
 
 /** Keyloom's shared keyboard tap, used for composer typing. */
 export const keyboardSfx = () => staticFile("sounds/keyboard/key.mp3");
-
-/** Avatar a notification banner shows when its beat names none. */
-export const GAIA_AVATAR = "avatars/gaia-avatar.webp";

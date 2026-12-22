@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   cancelRender,
   continueRender,
@@ -15,7 +14,7 @@ import {
  *
  * So every composition uses these embedded fonts instead. They are bundled in
  * `public/fonts` (latin subset) and registered as @font-face rules by
- * `useBundledFont`, which blocks frame capture until each face is ready. Nothing is fetched from fonts.gstatic.com, so a render
+ * `loadBundledFont`, which blocks frame capture until each face is ready. Nothing is fetched from fonts.gstatic.com, so a render
  * needs no network.
  */
 const FACES = {
@@ -55,7 +54,6 @@ function facesOf(file: FaceFile) {
 }
 
 function registerFaces(file: FaceFile): void {
-  if (registered.has(file)) return;
   registered.add(file);
   const el = document.createElement("style");
   el.textContent = facesOf(file)
@@ -67,20 +65,22 @@ function registerFaces(file: FaceFile): void {
   document.head.appendChild(el);
 }
 
-/** Register a bundled family and block frame capture until every face is decoded. */
-export function useBundledFont(file: FaceFile): void {
-  const [handle] = useState(() => delayRender(`load-bundled-font-${file}`));
-  useEffect(() => {
-    registerFaces(file);
-    Promise.all(
-      facesOf(file).map((f) =>
-        document.fonts.load(`${f.style} ${f.weight} 16px "${f.family}"`),
-      ),
-    ).then(
-      () => continueRender(handle),
-      (err: Error) => cancelRender(err),
-    );
-  }, [file, handle]);
+/**
+ * Register a bundled family once and block frame capture until every face is decoded. Safe to call during render.
+ * No React hooks here: a Next.js server route imports the compositions, and this file with them.
+ */
+export function loadBundledFont(file: FaceFile): void {
+  if (typeof document === "undefined" || registered.has(file)) return;
+  const handle = delayRender(`load-bundled-font-${file}`);
+  registerFaces(file);
+  Promise.all(
+    facesOf(file).map((f) =>
+      document.fonts.load(`${f.style} ${f.weight} 16px "${f.family}"`),
+    ),
+  ).then(
+    () => continueRender(handle),
+    (err: Error) => cancelRender(err),
+  );
 }
 
 /** Inter — the Lambda-safe replacement for the Apple/system sans stack. */

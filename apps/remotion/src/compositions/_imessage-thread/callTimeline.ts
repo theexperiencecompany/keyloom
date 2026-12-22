@@ -1,18 +1,11 @@
 // The playback maths of a call card: which step is showing, how far into it, and the timer reading.
 import { Easing } from "remotion";
+import { stepSeconds } from "./build";
 import type { CallStep } from "./types";
 
-/** How long the finished "Call ended" card stays when its step names no seconds. */
-export const ENDED_HOLD_SECONDS = 1.4;
 const CROSSFADE_SECONDS = 0.45;
 
 const ease = Easing.bezier(0.32, 0.72, 0, 1);
-
-export const stepSeconds = (step: CallStep) =>
-  step.seconds ?? ENDED_HOLD_SECONDS;
-
-export const callSeconds = (steps: CallStep[]) =>
-  steps.reduce((sum, step) => sum + stepSeconds(step), 0);
 
 /** Timer reading `into` seconds after the step starts; null while ringing, frozen once ended. */
 export function timerAt(step: CallStep, into: number) {

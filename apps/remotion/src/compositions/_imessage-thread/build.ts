@@ -1,5 +1,4 @@
-import { GAIA_AVATAR } from "./asset";
-import { callSeconds } from "./callTimeline";
+// No value imports from "remotion", here or below: a Next.js server route reads the scene's length through this file.
 import type { CallStep, MapSpec, Sender, ThreadItem } from "./types";
 
 // Times derive from reading length; a beat inherits the previous beat's clock time.
@@ -13,6 +12,18 @@ export const MEME_SOUNDS = {
   boom: "sounds/memes/boom.mp3",
 } as const;
 export type MemeSound = keyof typeof MEME_SOUNDS;
+
+/** Avatar a notification banner shows when its beat names none. */
+export const GAIA_AVATAR = "avatars/gaia-avatar.webp";
+
+/** How long the finished "Call ended" card stays when its step names no seconds. */
+export const ENDED_HOLD_SECONDS = 1.4;
+
+export const stepSeconds = (step: CallStep) =>
+  step.seconds ?? ENDED_HOLD_SECONDS;
+
+export const callSeconds = (steps: CallStep[]) =>
+  steps.reduce((sum, step) => sum + stepSeconds(step), 0);
 
 type Base = {
   id: string;
