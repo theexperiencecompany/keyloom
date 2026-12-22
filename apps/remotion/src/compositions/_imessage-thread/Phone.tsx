@@ -6,14 +6,17 @@ import { StatusBar } from "./StatusBar";
 // 56/46 radii, Dynamic Island, light status bar.
 export const SCREEN_W = 370;
 export const SCREEN_H = 795;
+export const PHONE_BEZEL = 10;
 
 const BUTTON = "linear-gradient(90deg, #1a1d22 0%, #0a0c10 100%)";
 
 export function Phone({
   time,
+  batteryLevel,
   children,
 }: {
   time: string;
+  batteryLevel?: number;
   children: React.ReactNode;
 }) {
   return (
@@ -22,7 +25,7 @@ export function Phone({
         position: "relative",
         width: 390,
         height: 815,
-        padding: 10,
+        padding: PHONE_BEZEL,
         borderRadius: 56,
         background: "#000",
         boxShadow:
@@ -58,7 +61,7 @@ export function Phone({
         }}
       >
         {children}
-        <StatusBar time={time} island />
+        <StatusBar time={time} island batteryLevel={batteryLevel} />
         <div
           style={{
             position: "absolute",

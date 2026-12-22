@@ -30,5 +30,4 @@ export const glass = () => ({
     "0 1px 2px rgba(0,0,0,0.07)",
     "0 6px 22px rgba(0,0,0,0.09)",
   ].join(", "),
-  backdropFilter: "blur(40px)",
 });

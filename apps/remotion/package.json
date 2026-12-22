@@ -32,10 +32,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.14",
+    "@mapbox/vector-tile": "^3.0.0",
     "@types/node": "^25.6.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.10",
     "@types/web": "0.0.166",
+    "pbf": "5",
     "typescript": "^5.9.3"
   },
   "scripts": {
@@ -46,7 +48,9 @@
     "upgrade": "remotionb upgrade",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "prebake:map": "bun scripts/prebake-imessage-map.ts",
+    "add-emoji": "bun scripts/add-emoji.ts"
   },
   "sideEffects": [
     "*.css"

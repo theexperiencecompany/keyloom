@@ -1,5 +1,32 @@
 export type Sender = "gaia" | "user";
 
+export type MapPin = {
+  lat: number;
+  lng: number;
+  /** The place's name, shown under its marker. */
+  label: string;
+};
+
+/** An Apple Maps share card: a prebaked basemap (see scripts/prebake-imessage-map.ts) with pins dropped at coordinates. */
+export type MapSpec = {
+  /** [lat, lng] of the map image's centre. */
+  center: [number, number];
+  /** Whole web-mercator zoom level (14 = neighbourhood, 16 = a few blocks). */
+  zoom: number;
+  pins: MapPin[];
+  title: string;
+  /** e.g. "8:15 PM · 1.2 mi". */
+  subtitle: string;
+};
+
+export type CallStatus = "ringing" | "hold" | "connected" | "ended";
+
+/** One state of a call card. `timerFrom` is the timer reading when the step starts; it then counts up, except on "ended". */
+export type CallStep =
+  | { status: "ringing"; seconds: number }
+  | { status: "hold" | "connected"; seconds: number; timerFrom: number }
+  | { status: "ended"; timerFrom: number; seconds?: number };
+
 export type ThreadItem =
   | { id: string; kind: "divider"; at: number; day: string; time: string }
   | {
@@ -9,7 +36,6 @@ export type ThreadItem =
       from: Sender;
       text: string;
       typing?: number;
-      compose?: number;
     }
   | {
       id: string;
@@ -40,6 +66,32 @@ export type ThreadItem =
       typing?: number;
       /** When the user taps the card (press-in animation). */
       tapAt?: number;
+    }
+  | {
+      id: string;
+      kind: "call";
+      at: number;
+      from: Sender;
+      with: string;
+      /** The card's whole timeline, played from `at`. */
+      steps: CallStep[];
+    }
+  | {
+      id: string;
+      kind: "map";
+      at: number;
+      from: Sender;
+      map: MapSpec;
+    }
+  /** An iOS notification banner over the thread, visible in [at, until). */
+  | {
+      id: string;
+      kind: "banner";
+      at: number;
+      until: number;
+      sender: string;
+      text: string;
+      avatar: string;
     }
   | {
       id: string;
