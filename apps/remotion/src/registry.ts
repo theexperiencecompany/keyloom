@@ -17,6 +17,7 @@ import { lockScreenMessageInfo } from "./compositions/LockScreenMessage/meta";
 import { logoCloudInfo } from "./compositions/LogoCloud/meta";
 import { messageBubblesInfo } from "./compositions/MessageBubbles/meta";
 import { ogVideoInfo } from "./compositions/OgVideo/meta";
+import { phoneAdInfo } from "./compositions/PhoneAd/meta";
 import { pricingCardInfo } from "./compositions/PricingCard/meta";
 import { qrCodeInfo } from "./compositions/QrCode/meta";
 import { radialChartInfo } from "./compositions/RadialChart/meta";
@@ -61,6 +62,7 @@ export const compositions: AnyCompositionInfo[] = [
   logoCloudInfo,
   pricingCardInfo,
   ogVideoInfo,
+  phoneAdInfo,
   terminalInfo,
   githubStarButtonInfo,
   imageSceneInfo,

@@ -11,9 +11,12 @@ const BUTTON = "linear-gradient(90deg, #1a1d22 0%, #0a0c10 100%)";
 
 export function Phone({
   time,
+  shadow = true,
   children,
 }: {
   time: string;
+  /** The soft drop shadow; off for a still on plain white, where Chrome leaves faint seams in a blur this wide. */
+  shadow?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -25,8 +28,9 @@ export function Phone({
         padding: 10,
         borderRadius: 56,
         background: "#000",
-        boxShadow:
-          "0 50px 100px -20px rgba(0,0,0,0.28), 0 30px 60px -30px rgba(0,0,0,0.32), inset 0 0 0 1px rgba(255,255,255,0.04)",
+        boxShadow: shadow
+          ? "0 50px 100px -20px rgba(0,0,0,0.28), 0 30px 60px -30px rgba(0,0,0,0.32), inset 0 0 0 1px rgba(255,255,255,0.04)"
+          : undefined,
       }}
     >
       {[
