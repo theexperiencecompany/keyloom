@@ -7,7 +7,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { type ClipStyle, resolveClipStyle } from "../../clip-style";
-import { SPOTIFY_FONT } from "../../fonts";
+import { SPOTIFY_FONT, useBundledFont } from "../../fonts";
 import { asset } from "../../lib/asset";
 import { APPLE_EASE } from "../../lib/easing";
 import { snap } from "../../snap";
@@ -50,6 +50,7 @@ export const SpotifyPlayer: React.FC<SpotifyPlayerProps> = ({
   explicit,
   clipStyle,
 }) => {
+  useBundledFont("Arimo");
   const frame = useDesignFrame();
   const { fps } = useVideoConfig();
   const { width, height, isLandscape, vmin } = useCanvasLayout();
