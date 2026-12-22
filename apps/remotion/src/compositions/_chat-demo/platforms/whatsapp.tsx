@@ -11,7 +11,7 @@ import {
   DotsToMessage,
   WhatsAppReaction,
 } from "../bubbles";
-import { ChatStatusBar, HomeIndicator } from "../chrome";
+import { ChatStatusBar, HomeIndicator, STATUS_BAR_H } from "../chrome";
 import { CameraIcon, EmojiIcon, MicIcon } from "../icons";
 import { DocumentBubble, PhotoBubble, VoiceBubble } from "../media";
 import { curvedThread } from "../threads";
@@ -36,6 +36,7 @@ type Props = {
   theme?: "light" | "dark";
   /** Logical width the scene is laid out at (375 = phone reference). */
   designWidth?: number;
+  embedded?: boolean;
 };
 
 export function WhatsAppDemo({
@@ -45,6 +46,7 @@ export function WhatsAppDemo({
   clip,
   theme = "light",
   designWidth = 375,
+  embedded = false,
 }: Props) {
   const K = designWidth / 375;
   const u = (n: number) => n * K;
@@ -89,8 +91,18 @@ export function WhatsAppDemo({
       className="flex h-full flex-col"
       style={{ background: bg, fontFamily: fontStack, color: textColor }}
     >
-      {isPhone && (
-        <ChatStatusBar time="9:41" width={designWidth} background={chromeBg} />
+      {embedded ? (
+        <div
+          style={{ height: STATUS_BAR_H, flexShrink: 0, background: chromeBg }}
+        />
+      ) : (
+        isPhone && (
+          <ChatStatusBar
+            time="9:41"
+            width={designWidth}
+            background={chromeBg}
+          />
+        )
       )}
 
       {/* Nav bar */}
@@ -199,9 +211,10 @@ export function WhatsAppDemo({
         <div
           className="relative flex flex-1 flex-col"
           style={{
-            gap: u(4),
+            gap: embedded ? u(12) : u(4),
             zIndex: 1,
-            justifyContent: "flex-end",
+            justifyContent: embedded ? "flex-start" : "flex-end",
+            paddingTop: embedded ? u(14) : 0,
             minHeight: 0,
           }}
         >
@@ -224,6 +237,7 @@ export function WhatsAppDemo({
                       key={m.id ?? `${gi}-${i}`}
                       enterFrames={m.enterFrames}
                       from={group.from}
+                      maxWidth={embedded ? "90%" : undefined}
                     >
                       <div style={{ position: "relative" }}>
                         {m.image ? (

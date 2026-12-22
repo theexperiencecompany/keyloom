@@ -52,4 +52,6 @@ export interface ChatDemoProps {
   clip: ClipStyleDefaults;
   /** Logical width the platform lays out at (375 = phone reference). */
   designWidth?: number;
+  /** Drawn on a phone that supplies the status bar (WhatsApp and Telegram): leaves room for it, and stacks messages from the top. */
+  embedded?: boolean;
 }

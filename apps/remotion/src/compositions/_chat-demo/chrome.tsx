@@ -12,6 +12,9 @@ import { StatusBar } from "../_imessage-thread/StatusBar";
  * scene's `designWidth` unit.
  */
 
+/** Height of the status bar on a phone with a Dynamic Island, in points. */
+export const STATUS_BAR_H = 54;
+
 export function ChatStatusBar({
   time = "9:41",
   width = 375,

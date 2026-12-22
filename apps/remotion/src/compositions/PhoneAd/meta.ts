@@ -9,14 +9,26 @@ export const phoneAdInfo: CompositionInfo<PhoneAdProps> = {
   category: "marketing",
   title: "Phone Ad",
   description:
-    "A still ad: one big rounded caption on white, above an iPhone showing a short finished iMessage chat.",
+    "A still ad: one big rounded caption on white, over an iPhone with a short finished iMessage chat, app icons in orbit and a call to action.",
   hideFromAgent: true,
   durationInFrames: 60,
   fps: FPS,
   width: 1080,
   height: 1350,
   defaultProps: {
-    caption: "An assistant for *$1 a day.*",
+    caption: "An assistant\nfor *$1 a day.*",
+    apps: ["imessage"],
+    icons: [
+      "gmail.webp",
+      "googlecalendar.webp",
+      "notion.webp",
+      "slack.webp",
+      "whatsapp.webp",
+      "googledrive.webp",
+      "github.webp",
+      "todoist.webp",
+    ],
+    cta: { kind: "web", label: "Try it at heygaia.io" },
     contactName: "GAIA",
     contactAvatar: "avatars/gaia-avatar.webp",
     beats: [

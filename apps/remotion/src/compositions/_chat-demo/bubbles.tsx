@@ -80,6 +80,7 @@ export function BubbleEnter({
   from,
   children,
   slideUp = false,
+  maxWidth = "78%",
 }: {
   enterFrames?: number;
   from?: "me" | "them";
@@ -90,6 +91,8 @@ export function BubbleEnter({
    * rising into the thread than ballooning from a corner.
    */
   slideUp?: boolean;
+  /** Share of the row a bubble may fill. */
+  maxWidth?: string;
 }) {
   const frame = Math.max(0, enterFrames ?? 9999);
   // iMessage bubbles inflate from their tail corner (bottom-right for sent,
@@ -112,7 +115,7 @@ export function BubbleEnter({
     >
       <div
         style={{
-          maxWidth: "78%",
+          maxWidth,
           transform: slideUp
             ? `translateY(${(1 - s) * 44}px)`
             : `scale(${scale})`,

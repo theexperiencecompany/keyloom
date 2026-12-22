@@ -46,6 +46,7 @@ export function ChatDemo({
   theme,
   clip,
   designWidth,
+  embedded,
 }: ChatDemoProps) {
   switch (platform) {
     case "whatsapp":
@@ -56,6 +57,7 @@ export function ChatDemo({
           headerAvatar={headerAvatar ?? DEFAULT_AVATAR}
           clip={clip}
           designWidth={designWidth}
+          embedded={embedded}
         />
       );
     case "slack":
@@ -77,6 +79,7 @@ export function ChatDemo({
           headerAvatar={headerAvatar ?? DEFAULT_AVATAR}
           clip={clip}
           designWidth={designWidth}
+          embedded={embedded}
         />
       );
   }
