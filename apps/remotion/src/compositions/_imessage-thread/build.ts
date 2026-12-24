@@ -75,20 +75,20 @@ export type Beat =
 // Pacing (seconds).
 const TYPING = 0.35; // GAIA's typing bubble before each message
 const BROWSER_TYPING = 1.1; // longer while GAIA is off using the browser
-const USER_LEAD = 1.2; // the user's pause before a reply lands
+const USER_LEAD = 0.8; // the user's pause before a reply lands
 const OPENER_GAP = 0.2; // the second message pops almost at once, so the first second moves
 const PRE_LANDED_AT = -1; // lands before frame 0, so the spring has fully settled when the video starts
-const READ_BASE = 0.5;
-const READ_PER_WORD = 0.085;
+const READ_BASE = 0.35;
+const READ_PER_WORD = 0.07;
 const STAMP_LEAD = 0.35; // a new timestamp shows alone for a beat before the message starts
 const REACTION_DELAY = 0.6; // after the target message lands
 const REACTION_HOLD = 0.45;
 const CHAIN_GAP = 0.2;
-const END_HOLD = 2;
+const END_HOLD = 1.2;
 const STAMP_GAP_MIN = 60;
 // A message stays on screen at least this long before the next item may arrive.
-const MIN_ON_SCREEN_BASE = 0.9;
-const MIN_ON_SCREEN_PER_WORD = 0.18;
+const MIN_ON_SCREEN_BASE = 0.6;
+const MIN_ON_SCREEN_PER_WORD = 0.14;
 
 export const wordCount = (s: string) => s.trim().split(/\s+/).length;
 
