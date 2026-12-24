@@ -25,7 +25,6 @@ const SEATS: Seat[] = [
 const CENTER_BELOW_TOP = 0.36;
 
 /** The most icons an ad can show. */
-export const MAX_ORBIT_ICONS = SEATS.length;
 
 /** App icons circling the phone like moons, on two faint rings over a soft glow. Paint it behind the phone. */
 export function Orbit({
@@ -78,8 +77,9 @@ export function Orbit({
           />
         ))}
       </svg>
-      {icons.slice(0, MAX_ORBIT_ICONS).map((icon, i) => {
-        const seat = SEATS[i];
+      {SEATS.map((seat, i) => {
+        const icon = icons[i];
+        if (!icon) return null;
         const radians = (seat.angle * Math.PI) / 180;
         const radius = RING_RADII[seat.ring] * width;
         const size = seat.size * width;

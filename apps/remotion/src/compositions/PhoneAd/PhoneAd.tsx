@@ -17,7 +17,7 @@ export type PhoneAdProps = {
   /** Path under public/imessage-thread/. */
   contactAvatar: string;
   /** Which chat apps show the conversation. The first is the front phone; one or two more lean out behind it. */
-  apps: ChatApp[];
+  apps: [ChatApp, ...ChatApp[]];
   /** Up to eight files under public/phone-ad/icons/. They circle one phone; with several phones they sit in a row under the caption. */
   icons: string[];
   cta: PhoneAdCta;
@@ -186,22 +186,24 @@ export const PhoneAd: React.FC<PhoneAdProps> = ({
             maskImage: "linear-gradient(180deg, #000 86%, transparent 100%)",
           }}
         >
-          {apps.slice(1, 1 + SIDE_PHONES.length).map((app, i) => (
-            <div
-              key={app}
-              style={{
-                position: "absolute",
-                left:
-                  (width - phoneWidth) / 2 + SIDE_PHONES[i].shift * phoneWidth,
-                top: phoneWidth * 0.16,
-                width: phoneWidth,
-                transform: `rotate(${SIDE_PHONES[i].tilt}deg) scale(${SIDE_SCALE})`,
-                transformOrigin: "top center",
-              }}
-            >
-              {screen(app)}
-            </div>
-          ))}
+          {SIDE_PHONES.map(({ shift, tilt }, i) => {
+            const app = apps[i + 1];
+            return app ? (
+              <div
+                key={app}
+                style={{
+                  position: "absolute",
+                  left: (width - phoneWidth) / 2 + shift * phoneWidth,
+                  top: phoneWidth * 0.16,
+                  width: phoneWidth,
+                  transform: `rotate(${tilt}deg) scale(${SIDE_SCALE})`,
+                  transformOrigin: "top center",
+                }}
+              >
+                {screen(app)}
+              </div>
+            ) : null;
+          })}
           <div
             style={{
               position: "absolute",
