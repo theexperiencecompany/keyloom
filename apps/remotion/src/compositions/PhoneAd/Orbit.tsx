@@ -24,8 +24,6 @@ const SEATS: Seat[] = [
 /** The rings' centre, below the phone's top edge. */
 const CENTER_BELOW_TOP = 0.36;
 
-/** The most icons an ad can show. */
-
 /** App icons circling the phone like moons, on two faint rings over a soft glow. Paint it behind the phone. */
 export function Orbit({
   icons,
