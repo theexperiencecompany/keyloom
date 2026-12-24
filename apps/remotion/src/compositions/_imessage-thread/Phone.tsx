@@ -14,12 +14,15 @@ export function Phone({
   time,
   batteryLevel,
   shadow = true,
+  systemColor = "black",
   children,
 }: {
   time: string;
   batteryLevel?: number;
   /** The soft drop shadow; off for a still on plain white, where Chrome leaves faint seams in a blur this wide. */
   shadow?: boolean;
+  /** The status bar and home indicator: white over a dark screen. */
+  systemColor?: "black" | "white";
   children: React.ReactNode;
 }) {
   return (
@@ -65,7 +68,12 @@ export function Phone({
         }}
       >
         {children}
-        <StatusBar time={time} island batteryLevel={batteryLevel} />
+        <StatusBar
+          time={time}
+          island
+          batteryLevel={batteryLevel}
+          color={systemColor}
+        />
         <div
           style={{
             position: "absolute",
@@ -75,7 +83,8 @@ export function Phone({
             width: 134,
             height: 5,
             borderRadius: 3,
-            background: "rgba(0,0,0,0.85)",
+            background: systemColor,
+            opacity: 0.85,
             zIndex: 40,
           }}
         />

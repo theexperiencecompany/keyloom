@@ -1,17 +1,32 @@
 import { useMemo } from "react";
 import { Freeze, useVideoConfig } from "remotion";
 import { ChatDemo } from "../_chat-demo/ChatDemo";
+import {
+  DISCORD_STYLE,
+  SLACK_STYLE,
+  TELEGRAM_STYLE,
+  WHATSAPP_STYLE,
+} from "../_chat-demo/defaults";
 import { type Beat, buildThread } from "../_imessage-thread/build";
-import { SF_TEXT } from "../_imessage-thread/fonts";
 import { Phone, SCREEN_W } from "../_imessage-thread/Phone";
 import { Thread } from "../_imessage-thread/Thread";
 
-export type ChatApp = "imessage" | "whatsapp" | "telegram";
+export type ChatApp =
+  | "imessage"
+  | "whatsapp"
+  | "telegram"
+  | "slack"
+  | "discord";
 
-/** The chat wallpaper each app ships with. */
-const WALLPAPER = { whatsapp: "#EFE7DD", telegram: "#9CC5E8" };
+/** Each app's own look; Slack and Discord are shown in their dark theme. */
+const STYLES = {
+  whatsapp: WHATSAPP_STYLE.light,
+  telegram: TELEGRAM_STYLE,
+  slack: SLACK_STYLE.dark,
+  discord: DISCORD_STYLE,
+};
 const CLOCK = "9:41";
-/** WhatsApp and Telegram set type smaller than iMessage; an ad is read at thumbnail size. */
+/** The other apps set type smaller than iMessage; an ad is read at thumbnail size. */
 const ZOOM = 1.1;
 
 interface ChatScreenProps {
@@ -33,7 +48,11 @@ export function ChatScreen({
   const built = useMemo(() => buildThread(beats), [beats]);
   return (
     <Freeze frame={Math.ceil(built.end * fps)}>
-      <Phone shadow={false} time={CLOCK}>
+      <Phone
+        shadow={false}
+        time={CLOCK}
+        systemColor={app === "slack" || app === "discord" ? "white" : "black"}
+      >
         {app === "imessage" ? (
           <Thread
             script={built.items}
@@ -47,25 +66,24 @@ export function ChatScreen({
             platform={app}
             title={contactName}
             headerAvatar={`imessage-thread/${contactAvatar}`}
-            messages={built.items.flatMap((item) =>
-              item.kind === "text"
-                ? [
-                    {
-                      id: item.id,
-                      from: item.from === "user" ? "me" : "them",
-                      text: item.text,
-                      time: CLOCK,
-                      ticks: "read",
-                    } as const,
-                  ]
-                : [],
-            )}
-            clip={{
-              background: WALLPAPER[app],
-              color: "#0B141A",
-              fontFamily: SF_TEXT,
-              accent: "#25D366",
-            }}
+            theme={app === "slack" ? "dark" : "light"}
+            messages={built.items.flatMap((item) => {
+              if (item.kind !== "text") return [];
+              const isUser = item.from === "user";
+              return {
+                id: item.id,
+                from: isUser ? "me" : "them",
+                author: isUser ? "You" : contactName,
+                avatar: isUser
+                  ? "default-avatar.png"
+                  : `imessage-thread/${contactAvatar}`,
+                bot: !isUser,
+                text: item.text,
+                time: CLOCK,
+                ticks: "read",
+              } as const;
+            })}
+            clip={STYLES[app]}
             designWidth={SCREEN_W * ZOOM}
             embedded
           />

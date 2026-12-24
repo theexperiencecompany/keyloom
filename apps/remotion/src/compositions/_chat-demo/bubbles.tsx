@@ -307,7 +307,7 @@ export function DotsToMessage({
   bottomGrouped = false,
   puffs = true,
   meta,
-  tailShape,
+  tuckedTailScale,
   radius,
   padding,
   fontSize,
@@ -332,7 +332,7 @@ export function DotsToMessage({
   puffs?: boolean;
   /** Inline time / ticks rendered inside the bubble. */
   meta?: React.ReactNode;
-  tailShape?: "imessage" | "whatsapp" | "telegram";
+  tuckedTailScale?: number;
   radius?: number;
   padding?: string;
   fontSize?: number;
@@ -404,7 +404,7 @@ export function DotsToMessage({
       metaRight={metaRight}
       metaBottom={metaBottom}
       footer={footer}
-      tailShape={tailShape}
+      tuckedTailScale={tuckedTailScale}
       radius={radius}
       padding={padding}
       fontSize={fontSize}
@@ -628,8 +628,8 @@ interface CurvedBubbleProps {
   /** Corner radius override for platform-authentic shapes (WA ~7.5, TG ~12).
    *  Defaults to the iMessage 18. */
   radius?: number;
-  /** Tail silhouette: iMessage's wick, WhatsApp's beak, or Telegram's comma. */
-  tailShape?: "imessage" | "whatsapp" | "telegram";
+  /** WhatsApp and Telegram tuck the tail under the bubble; this is how big it is drawn. Unset draws iMessage's wick. */
+  tuckedTailScale?: number;
   /** Bubble padding override (WA/Telegram hug text tighter than iMessage). */
   padding?: string;
   fontSize?: number;
@@ -664,12 +664,13 @@ export function CurvedBubble({
   topGrouped = false,
   bottomGrouped = false,
   radius = BUBBLE_R,
-  tailShape = "imessage",
+  tuckedTailScale,
   padding = "5px 13px 6px",
   fontSize = 15.5,
   lineHeight = 20,
 }: CurvedBubbleProps) {
   const isMe = from === "me";
+  const side = isMe ? "right" : "left";
   const topTail = topGrouped ? BUBBLE_R_GROUPED : radius;
   const botTail = bottomGrouped ? BUBBLE_R_GROUPED : radius;
   const groupedRadii: React.CSSProperties = isMe
@@ -696,6 +697,10 @@ export function CurvedBubble({
 
   return (
     <div className="relative" style={{ maxWidth: `${maxWidthPct}%` }}>
+      {/* Under the bubble, so it never covers a letter. */}
+      {tail && tuckedTailScale !== undefined && (
+        <TuckedTail side={side} color={tailColor} scale={tuckedTailScale} />
+      )}
       <div style={{ ...innerStyle, ...groupedRadii, background }}>
         {children}
         {/* Invisible inline spacer reserves the timestamp's width on the last
@@ -729,48 +734,49 @@ export function CurvedBubble({
         )}
         {footer}
       </div>
-      {tail && (
-        <Wick
-          side={isMe ? "right" : "left"}
-          color={tailColor}
-          shape={
-            tailShape === "whatsapp"
-              ? "whatsapp"
-              : tailShape === "telegram"
-                ? "telegram"
-                : "imessage"
-          }
-          radius={radius}
-        />
+      {tail && tuckedTailScale === undefined && (
+        <Wick side={side} color={tailColor} />
       )}
     </div>
   );
 }
 
-/**
- * Bubble tail drawn as a single overlapping shape filled with the bubble's own
- * colour. It tucks ~6px inside the body so the union is seamless (no seam, no
- * orphan pixels). WhatsApp's wick is short and wide, Telegram's is taller and
- * narrower; iMessage keeps its hooked wick.
- */
-function Wick({
+const TUCKED_TAIL = {
+  right:
+    "M 0 0 L 0 2 A 16 16 0 0 0 16 18 L 20 18 L 20 17.54 A 10 10 0 0 1 13 8 L 13 0 Z",
+  left: "M 20 0 L 20 2 A 16 16 0 0 1 4 18 L 0 18 L 0 17.54 A 10 10 0 0 0 7 8 L 7 0 Z",
+};
+
+/** The bubble's own corner running out into a point, as WhatsApp and Telegram draw it. */
+function TuckedTail({
   side,
   color,
-  shape,
-  radius,
+  scale,
 }: {
   side: "left" | "right";
   color: string;
-  shape: "imessage" | "whatsapp" | "telegram";
-  radius: number;
+  scale: number;
 }) {
-  const geo =
-    shape === "whatsapp"
-      ? { w: radius * 1.55, h: radius * 1.7, overlap: radius * 0.8 }
-      : shape === "telegram"
-        ? { w: radius * 0.38, h: radius * 0.95, overlap: radius * 0.3 }
-        : { w: 20, h: 18, overlap: 13 };
+  return (
+    <svg
+      viewBox="0 0 20 18"
+      aria-hidden
+      style={{
+        position: "absolute",
+        bottom: 0,
+        [side]: -7 * scale,
+        width: 20 * scale,
+        height: 18 * scale,
+      }}
+    >
+      <path d={TUCKED_TAIL[side]} fill={color} />
+    </svg>
+  );
+}
 
+/** iMessage's hooked tail: one shape in the bubble's colour, overlapped so no seam shows. */
+function Wick({ side, color }: { side: "left" | "right"; color: string }) {
+  const geo = { w: 20, h: 18, overlap: 13 };
   const left = side === "left";
   // Local coordinates: the body edge sits at `overlap` from the outer side.
   // Rounded tip: the outer edge lands just above the point, a short quadratic

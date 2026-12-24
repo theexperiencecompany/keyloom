@@ -27,6 +27,8 @@ const FACES = {
     weights: [100, 200, 300, 400, 500, 600, 700, 800],
   },
   Arimo: { family: "Arimo", weights: [400, 500, 600, 700] },
+  Lato: { family: "Lato", weights: [400, 700, 900] },
+  Figtree: { family: "Figtree", weights: [400, 600, 700] },
 } as const;
 
 const STYLES = ["normal", "italic"] as const;
@@ -98,3 +100,9 @@ export const MONO_FONT = `${FACES.JetBrainsMono.family}, monospace`;
  * ships no system fonts.
  */
 export const SPOTIFY_FONT = `${FACES.Arimo.family}, "Helvetica Neue", Helvetica, Arial, sans-serif`;
+
+/** Slack's own typeface. */
+export const SLACK_FONT = `${FACES.Lato.family}, sans-serif`;
+
+/** The closest open face to Discord's proprietary "gg sans". */
+export const DISCORD_FONT = `${FACES.Figtree.family}, sans-serif`;

@@ -1,94 +1,72 @@
 "use client";
 
-import {
-  Attachment01Icon,
-  Camera01Icon,
-  Mic01Icon,
-  SmileIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+/* The filled glyphs these apps draw, which HugeIcons only has in outline. */
 
-/* ----- Shared composer icons ----- */
-
-export function MicIcon({ size = 22 }: { size?: number }) {
-  return (
-    <HugeiconsIcon icon={Mic01Icon} size={size} strokeWidth={2} aria-hidden />
-  );
-}
-
-export function AttachmentIcon({ size = 22 }: { size?: number }) {
-  return (
-    <HugeiconsIcon
-      icon={Attachment01Icon}
-      size={size}
-      strokeWidth={2}
-      aria-hidden
-    />
-  );
-}
-
-export function CameraIcon({ size = 22 }: { size?: number }) {
-  return (
-    <HugeiconsIcon
-      icon={Camera01Icon}
-      size={size}
-      strokeWidth={2}
-      aria-hidden
-    />
-  );
-}
-
-export function EmojiIcon({ size = 22 }: { size?: number }) {
-  return (
-    <HugeiconsIcon icon={SmileIcon} size={size} strokeWidth={2} aria-hidden />
-  );
-}
-
-// Discord's sticker / Nitro-gift glyphs are bespoke Lottie shapes with no
-// HugeIcons equivalent — kept as the verbatim SVG paths.
-export function DiscordStickerIcon({ size = 20 }: { size?: number }) {
+export function MicFilledIcon({ size }: { size: number }) {
   return (
     <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 96 96"
       width={size}
       height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
       aria-hidden
     >
-      <g transform="matrix(2.7,0,0,2.7,-79.6,-81.35)">
-        <g transform="translate(32.022 32.647)">
-          <g transform="translate(7.18 7.181)">
-            <path
-              fill="currentColor"
-              d="M-6.555 1.641c-.375 1.401.455 2.84 1.856 3.216l6.34 1.698c1.4.376 2.841-.456 3.216-1.856L6.555-1.641C6.93-3.042 6.099-4.481 4.699-4.857L-1.641-6.556c-1.4-.375-2.841.457-3.216 1.857z"
-            />
-          </g>
-        </g>
-        <g transform="translate(47.443 32.419)">
-          <g transform="translate(7.802 7.022)">
-            <path
-              fill="currentColor"
-              d="M-6.478 2.404C-7.552 4.372-6.127 6.772-3.885 6.772h7.771c2.242 0 3.666-2.4 2.593-4.368L2.593-4.719c-1.119-2.053-4.066-2.053-5.186 0z"
-            />
-          </g>
-        </g>
-        <g transform="translate(32.12 49.045)">
-          <g transform="translate(7.082 7.047)">
-            <path
-              fill="currentColor"
-              d="M-.941-6.268c.52-.529 1.361-.529 1.882 0l1.116 1.135c.213.216.491.353.789.388l1.566.183c.729.085 1.254.756 1.173 1.501l-.174 1.598a1.4 1.4 0 0 0 .195.872l.836 1.363c.39.635.203 1.472-.419 1.872l-1.333.858a1.4 1.4 0 0 0-.547.699l-.523 1.517c-.243.706-1.001 1.079-1.695.833l-1.488-.529a1.32 1.32 0 0 0-.876 0l-1.489.529c-.693.246-1.451-.127-1.695-.833l-.523-1.517a1.4 1.4 0 0 0-.546-.699L-6.024 2.644c-.621-.4-.808-1.237-.419-1.872l.837-1.363a1.4 1.4 0 0 0 .194-.872l-.173-1.598c-.081-.745.443-1.416 1.173-1.501l1.565-.183c.299-.035.577-.172.79-.388z"
-            />
-          </g>
-        </g>
-        <g transform="matrix(-1,0,0,-1,62.694,63.32)">
-          <g transform="translate(7.247 7.247)">
-            <path
-              fill="currentColor"
-              d="M1.513-5.592C.993-6.997-.994-6.997-1.514-5.592l-.677 1.831c-.269.727-.843 1.301-1.571 1.57l-1.83.678c-1.405.52-1.405 2.506 0 3.026l1.83.678c.728.269 1.302.843 1.571 1.57l.677 1.831c.52 1.405 2.507 1.405 3.027 0l.677-1.831c.27-.727.843-1.301 1.571-1.57l1.832-.678c1.405-.52 1.405-2.506 0-3.026l-1.832-.678c-.728-.269-1.301-.843-1.571-1.57z"
-            />
-          </g>
-        </g>
-      </g>
+      <rect x="8" y="1.5" width="8" height="13.5" rx="4" />
+      <path
+        d="M4.8 11.5a7.2 7.2 0 0 0 14.4 0M12 18.7v3.3M8.5 22h7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function SmileFilledIcon({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+    >
+      <path
+        fillRule="evenodd"
+        d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22ZM8.2 7.6a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Zm7.6 0a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4ZM7.4 13.6c-.8 0-1.3.8-.9 1.5A6.3 6.3 0 0 0 12 18.4a6.3 6.3 0 0 0 5.5-3.3c.4-.7-.1-1.500-.9-1.500-.4 0-.7.200-.9.500A4.300 4.300 0 0 1 12 16.400a4.300 4.300 0 0 1-3.700-2.300c-.2-.3-.5-.5-.9-.5Z"
+      />
+    </svg>
+  );
+}
+
+export function GearFilledIcon({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+    >
+      <path
+        fillRule="evenodd"
+        d="M10.2 1.5h3.6l.5 2.9 1.5.6 2.4-1.7 2.5 2.5-1.7 2.4.6 1.5 2.9.5v3.6l-2.9.5-.6 1.5 1.7 2.4-2.5 2.5-2.4-1.7-1.5.6-.5 2.9h-3.6l-.5-2.9-1.5-.6-2.4 1.7-2.5-2.5L5 15.8l-.6-1.5-2.9-.5v-3.6l2.9-.5L5 8.2 3.300 5.800l2.500-2.500L8.200 5l1.500-.6ZM12 8.4a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200Z"
+      />
+    </svg>
+  );
+}
+
+export function SendFilledIcon({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden
+    >
+      <path d="M1.5 2.106c0-.462.498-.754.901-.528l15.7 7.714a.73.73 0 0 1 .006 1.307L2.501 18.46l-.07.017a.754.754 0 0 1-.931-.733v-4.572c0-1.22.971-2.246 2.213-2.268l6.547-.17c.27-.01.75-.243.75-.797 0-.553-.5-.795-.75-.795l-6.547-.171C2.47 8.95 1.5 7.924 1.5 6.704z" />
     </svg>
   );
 }
