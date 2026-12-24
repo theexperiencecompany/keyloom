@@ -1,8 +1,10 @@
+import { useVideoConfig } from "remotion";
 import { type ClipStyle, resolveClipStyle } from "../../clip-style";
 import type { ChatMessage } from "../../editors/types";
 import { useDesignFrame } from "../../use-design-frame";
 import { ChatDemo, type ChatMessageItem } from "../_chat-demo/ChatDemo";
 import { ChatFill } from "../_chat-demo/ChatFill";
+import { DISCORD_STYLE } from "../_chat-demo/defaults";
 
 export type DiscordMessagesProps = {
   contactName: string;
@@ -34,12 +36,13 @@ function buildItems(
     out.push({
       id: i,
       from: isMe ? "me" : "them",
-      author: isMe ? "GAIA" : "Aryan",
-      authorColor: isMe ? "#9CC3FF" : "#F47FFF",
+      author: isMe ? "gaia" : "aryan",
+      bot: isMe,
+      divider: m.divider,
       avatar: isMe ? rightAvatar : leftAvatar,
       text: m.text,
       typing: isTyping,
-      time: "now",
+      time: m.time ?? "9:41",
       enterFrames: local,
     });
   }
@@ -55,31 +58,21 @@ export const DiscordMessages: React.FC<DiscordMessagesProps> = ({
   rightAvatar = DEFAULT_RIGHT_AVATAR,
   clipStyle,
 }) => {
+  const { width } = useVideoConfig();
   const frame = useDesignFrame();
+  const designWidth = Math.min(width / scale, 470);
   const items = buildItems(messages, frame, leftAvatar, rightAvatar);
-
-  // Authentic Discord dark theme defaults; clipStyle overrides the channel
-  // background, primary text, font, and the blurple accent (gift icon).
-  const s = resolveClipStyle(clipStyle, {
-    background: "#1E1F22",
-    color: "#DBDEE1",
-    fontFamily:
-      '"gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
-    accent: "#5865f2",
-  });
+  const s = resolveClipStyle(clipStyle, DISCORD_STYLE);
 
   return (
-    <ChatFill
-      backdrop={s.background}
-      chromeColor="#1E1F22"
-      scale={scale}
-      orientation={orientation}
-    >
+    <ChatFill backdrop={s.background} scale={scale} orientation={orientation}>
       <ChatDemo
         platform="discord"
         title={contactName}
+        headerAvatar={rightAvatar}
         messages={items}
         clip={s}
+        designWidth={designWidth}
       />
     </ChatFill>
   );

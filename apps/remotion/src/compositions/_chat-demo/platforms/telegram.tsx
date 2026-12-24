@@ -1,9 +1,17 @@
 "use client";
 
+import {
+  ArrowLeft01Icon,
+  Attachment01Icon,
+  Mic01Icon,
+  StickerIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Img, staticFile } from "remotion";
 import type { ClipStyleDefaults } from "../../../clip-style";
 import { asset } from "../../../lib/asset";
+import { WALLPAPER_GLASS } from "../../_imessage-thread/look";
 import {
   BouncingDots,
   BubbleEnter,
@@ -11,20 +19,20 @@ import {
   DotsToMessage,
   TelegramReactionRow,
 } from "../bubbles";
-import { ChatStatusBar, HomeIndicator, STATUS_BAR_H } from "../chrome";
-import { AttachmentIcon, EmojiIcon, MicIcon } from "../icons";
+import { chatScreen, Glass, ScrollEdge, SystemChrome } from "../chrome";
 import { DocumentBubble, PhotoBubble, VoiceBubble } from "../media";
 import { curvedThread } from "../threads";
 import type { ChatMessageItem } from "../types";
 
 /* =========================================================================
- * Telegram (iOS) — measured from "Telegram UI Screens.svg" at 375pt.
+ * Telegram (iOS 26) — points of a 375 screen, scaled by `designWidth / 375`.
+ * Liquid Glass header and composer float over the wallpaper.
  *
  *  bubble      radius 18, pad 6/9/7/10, 17pt text / 22pt line
- *  tail        tall narrow wick merged into the body
+ *  tail        tucked under the bubble's bottom corner
  *  meta        inline on the last line, 11pt, green #2DA430 on outgoing
  *  reactions   INSIDE the bubble, left-aligned row under the text
- *  composer    paperclip #8E8E93 · pill 32 (#F7F7F7 + #D6D9DC) · mic
+ *  chrome      42pt glass: back · name and status · photo, attach · field · mic
  * ========================================================================= */
 
 type Props = {
@@ -47,18 +55,26 @@ export function TelegramDemo({
   const K = designWidth / 375;
   const u = (n: number) => n * K;
 
-  const chromeBg = "#F7F7F7";
-  const blueOverlay = clip.background;
   const myBubble = "#D9FDD3";
   const theirBubble = "#FFFFFF";
   const textColor = clip.color;
   const metaColor = "#8E8E93";
   const myMeta = "#2DA430";
-  const accent = "#007AFF";
-  const fontStack = clip.fontFamily;
+  const statusColor = "rgba(11,20,26,0.55)";
 
-  // Device chrome only at phone scale: the 16:9 crop is a desktop-style frame.
-  const isPhone = designWidth < 420;
+  const screen = chatScreen(designWidth, embedded);
+  const control = u(42);
+  const bar: React.CSSProperties = {
+    position: "absolute",
+    left: u(14),
+    right: u(14),
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: u(8),
+    zIndex: 2,
+  };
+  const round: React.CSSProperties = { width: control, height: control };
   const grouped = curvedThread(messages);
   const anyoneTyping = messages.some((m) => m.typing);
 
@@ -84,272 +100,223 @@ export function TelegramDemo({
 
   return (
     <div
-      className="flex h-full flex-col"
-      style={{ fontFamily: fontStack, color: textColor, background: chromeBg }}
+      style={{
+        position: "relative",
+        height: "100%",
+        overflow: "hidden",
+        background: clip.background,
+        fontFamily: clip.fontFamily,
+        color: textColor,
+      }}
     >
-      {embedded ? (
-        <div
-          style={{ height: STATUS_BAR_H, flexShrink: 0, background: chromeBg }}
-        />
-      ) : (
-        isPhone && (
-          <ChatStatusBar
-            time="9:41"
-            width={designWidth}
-            background={chromeBg}
-          />
-        )
-      )}
+      <DoodleTiles
+        src={staticFile("telegram-doodle.png")}
+        tileW={480}
+        tileH={752}
+        cols={3}
+        rows={2}
+        opacity={0.5}
+      />
 
-      {/* Nav bar */}
+      {/* Thread: the whole screen, so messages pass under the floating bars */}
       <div
-        className="flex shrink-0 items-center"
         style={{
-          background: chromeBg,
-          padding: `${u(6)}px ${u(8)}px`,
-          gap: u(8),
+          position: "absolute",
+          inset: 0,
+          zIndex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: u(12),
+          justifyContent: embedded ? "flex-start" : "flex-end",
+          padding: `${screen.top + control + u(22)}px ${u(14)}px ${screen.bottom + control + u(12)}px`,
         }}
       >
-        <div className="flex items-center" style={{ color: accent, gap: u(4) }}>
-          <svg width={u(10)} height={u(17)} viewBox="0 0 12 20" fill="none">
-            <path
-              d="M10 2 2 10l8 8"
-              stroke={accent}
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span style={{ fontSize: u(17), letterSpacing: "-0.01em" }}>
-            Chats
-          </span>
-        </div>
-        <div
+        {grouped.map((group, gi) => {
+          const isMe = group.from === "me";
+          return (
+            <div
+              key={gi}
+              className={cn(
+                "flex flex-col",
+                isMe ? "items-end" : "items-start",
+              )}
+              style={{ gap: u(2) }}
+            >
+              {group.items.map((m, i) => {
+                const bubbleBg = isMe ? myBubble : theirBubble;
+                return (
+                  <BubbleEnter
+                    key={m.id ?? `${gi}-${i}`}
+                    enterFrames={m.enterFrames}
+                    from={group.from}
+                    maxWidth={embedded ? "90%" : undefined}
+                  >
+                    <div style={{ position: "relative" }}>
+                      {m.image ? (
+                        <PhotoBubble
+                          src={m.image}
+                          time={m.time}
+                          caption={m.text}
+                          forwarded={m.forwarded}
+                          outgoing={isMe}
+                          radius={u(18)}
+                          scale={K}
+                        />
+                      ) : m.voice ? (
+                        <VoiceBubble
+                          seconds={m.voice}
+                          time={m.time}
+                          outgoing={isMe}
+                          radius={u(18)}
+                          scale={K}
+                          platform="telegram"
+                        />
+                      ) : m.document ? (
+                        <DocumentBubble
+                          name={m.document.name}
+                          size={m.document.size}
+                          time={m.time}
+                          outgoing={isMe}
+                          radius={u(18)}
+                          scale={K}
+                        />
+                      ) : (
+                        <DotsToMessage
+                          from={group.from}
+                          tail
+                          background={bubbleBg}
+                          tailColor={bubbleBg}
+                          color={textColor}
+                          dotsColor={metaColor}
+                          text={m.text}
+                          typing={!!m.typing}
+                          revealFrames={m.revealFrames}
+                          puffs={false}
+                          tuckedTailScale={0.92 * K}
+                          radius={u(18)}
+                          padding={`${u(6)}px ${u(9)}px ${u(7)}px ${u(10)}px`}
+                          fontSize={u(17)}
+                          lineHeight={u(22)}
+                          meta={m.typing ? undefined : meta(m, isMe)}
+                          metaWidth={
+                            m.typing
+                              ? 0
+                              : (m.time?.length ?? 0) * u(6.4) +
+                                (m.ticks ? u(17) : 0) +
+                                u(8)
+                          }
+                          metaRight={u(9)}
+                          metaBottom={u(3) + (m.reaction ? u(34) : 0)}
+                          footer={
+                            m.reaction ? (
+                              <div style={{ display: "block", clear: "both" }}>
+                                <TelegramReactionRow
+                                  emoji={m.reaction}
+                                  scale={K}
+                                  outgoing={isMe}
+                                />
+                              </div>
+                            ) : undefined
+                          }
+                          dots={
+                            m.typing ? (
+                              <BouncingDots color={metaColor} size={u(6)} />
+                            ) : undefined
+                          }
+                        />
+                      )}
+                    </div>
+                  </BubbleEnter>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      <ScrollEdge height={screen.top + control} color={clip.background} />
+
+      <SystemChrome
+        designWidth={designWidth}
+        embedded={embedded}
+        color="#000000"
+      />
+
+      {/* Header */}
+      <div style={{ ...bar, top: screen.top, color: clip.accent }}>
+        <Glass material={WALLPAPER_GLASS} style={round}>
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={u(24)} strokeWidth={2} />
+        </Glass>
+        <Glass
+          material={WALLPAPER_GLASS}
           style={{
-            flex: 1,
+            height: control,
             minWidth: 0,
-            display: "flex",
+            flexShrink: 1,
             flexDirection: "column",
-            alignItems: "center",
+            padding: `0 ${u(26)}px`,
+            color: textColor,
           }}
         >
           <div
             style={{
-              fontSize: u(17),
+              fontSize: u(15.5),
+              lineHeight: 1.2,
               fontWeight: 600,
-              letterSpacing: "-0.01em",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
-              maxWidth: u(200),
+              maxWidth: "100%",
             }}
           >
             {title ?? "GAIA"}
           </div>
           <div
             style={{
-              fontSize: u(13),
-              color: anyoneTyping ? accent : metaColor,
-              marginTop: u(1),
+              fontSize: u(11.5),
+              lineHeight: 1.25,
+              color: anyoneTyping ? clip.accent : statusColor,
             }}
           >
             {anyoneTyping ? "typing…" : "last seen recently"}
           </div>
-        </div>
-        <Img
-          src={asset(headerAvatar) ?? ""}
-          crossOrigin="anonymous"
-          alt=""
-          style={{
-            width: u(36),
-            height: u(36),
-            borderRadius: 9999,
-            objectFit: "cover",
-            flexShrink: 0,
-          }}
-        />
-      </div>
-      <div style={{ height: 0.5, background: "rgba(60,60,67,.18)" }} />
-
-      {/* Thread */}
-      <div
-        className="relative flex flex-1 flex-col overflow-y-auto"
-        style={{
-          scrollbarWidth: "none",
-          gap: u(4),
-          backgroundColor: blueOverlay,
-          padding: `${u(4)}px ${u(14)}px ${u(28)}px`,
-        }}
-      >
-        <DoodleTiles
-          src={staticFile("telegram-doodle.png")}
-          tileW={480}
-          tileH={752}
-          cols={3}
-          rows={2}
-          opacity={0.5}
-        />
-        <div
-          className="relative flex flex-1 flex-col"
-          style={{
-            gap: embedded ? u(12) : u(4),
-            zIndex: 2,
-            justifyContent: embedded ? "flex-start" : "flex-end",
-            paddingTop: embedded ? u(14) : 0,
-            minHeight: 0,
-          }}
-        >
-          {grouped.map((group, gi) => {
-            const isMe = group.from === "me";
-            return (
-              <div
-                key={gi}
-                className={cn(
-                  "flex flex-col",
-                  isMe ? "items-end" : "items-start",
-                )}
-                style={{ gap: u(2) }}
-              >
-                {group.items.map((m, i) => {
-                  const bubbleBg = isMe ? myBubble : theirBubble;
-                  return (
-                    <BubbleEnter
-                      key={m.id ?? `${gi}-${i}`}
-                      enterFrames={m.enterFrames}
-                      from={group.from}
-                      maxWidth={embedded ? "90%" : undefined}
-                    >
-                      <div style={{ position: "relative" }}>
-                        {m.image ? (
-                          <PhotoBubble
-                            src={m.image}
-                            time={m.time}
-                            caption={m.text}
-                            forwarded={m.forwarded}
-                            outgoing={isMe}
-                            radius={u(18)}
-                            scale={K}
-                          />
-                        ) : m.voice ? (
-                          <VoiceBubble
-                            seconds={m.voice}
-                            time={m.time}
-                            outgoing={isMe}
-                            radius={u(18)}
-                            scale={K}
-                            platform="telegram"
-                          />
-                        ) : m.document ? (
-                          <DocumentBubble
-                            name={m.document.name}
-                            size={m.document.size}
-                            time={m.time}
-                            outgoing={isMe}
-                            radius={u(18)}
-                            scale={K}
-                          />
-                        ) : (
-                          <DotsToMessage
-                            from={group.from}
-                            tail
-                            background={bubbleBg}
-                            tailColor={bubbleBg}
-                            color={textColor}
-                            dotsColor={metaColor}
-                            text={m.text}
-                            typing={!!m.typing}
-                            revealFrames={m.revealFrames}
-                            puffs={false}
-                            tailShape="telegram"
-                            radius={u(18)}
-                            padding={`${u(6)}px ${u(9)}px ${u(7)}px ${u(10)}px`}
-                            fontSize={u(17)}
-                            lineHeight={u(22)}
-                            meta={m.typing ? undefined : meta(m, isMe)}
-                            metaWidth={
-                              m.typing
-                                ? 0
-                                : (m.time?.length ?? 0) * u(6.4) +
-                                  (m.ticks ? u(17) : 0) +
-                                  u(8)
-                            }
-                            metaRight={u(9)}
-                            metaBottom={u(3) + (m.reaction ? u(34) : 0)}
-                            footer={
-                              m.reaction ? (
-                                <div
-                                  style={{ display: "block", clear: "both" }}
-                                >
-                                  <TelegramReactionRow
-                                    emoji={m.reaction}
-                                    scale={K}
-                                    outgoing={isMe}
-                                  />
-                                </div>
-                              ) : undefined
-                            }
-                            dots={
-                              m.typing ? (
-                                <BouncingDots color={metaColor} size={u(6)} />
-                              ) : undefined
-                            }
-                          />
-                        )}
-                      </div>
-                    </BubbleEnter>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
+        </Glass>
+        <Glass material={WALLPAPER_GLASS} style={round}>
+          <Img
+            src={asset(headerAvatar) ?? ""}
+            crossOrigin="anonymous"
+            alt=""
+            style={{
+              width: u(37),
+              height: u(37),
+              borderRadius: 9999,
+              objectFit: "cover",
+            }}
+          />
+        </Glass>
       </div>
 
       {/* Composer */}
-      <div
-        className="flex shrink-0 items-center"
-        style={{
-          background: chromeBg,
-          padding: `${u(6)}px ${u(8)}px ${u(8)}px`,
-          gap: u(8),
-        }}
-      >
-        <span style={{ color: "#8E8E93", display: "flex" }}>
-          <AttachmentIcon size={u(22)} />
-        </span>
-        <div
+      <div style={{ ...bar, bottom: screen.bottom, color: clip.accent }}>
+        <Glass material={WALLPAPER_GLASS} style={round}>
+          <HugeiconsIcon icon={Attachment01Icon} size={u(22)} strokeWidth={2} />
+        </Glass>
+        <Glass
+          material={WALLPAPER_GLASS}
           style={{
+            height: control,
             flex: 1,
-            height: u(32),
-            borderRadius: u(16),
-            background: "#F7F7F7",
-            border: "0.5px solid #D6D9DC",
-            display: "flex",
-            alignItems: "center",
-            padding: `0 ${u(10)}px`,
-            gap: u(8),
+            justifyContent: "space-between",
+            padding: `0 ${u(11)}px 0 ${u(16)}px`,
           }}
         >
-          <span
-            style={{
-              flex: 1,
-              fontSize: u(17),
-              color: "#8E8E93",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-            }}
-          >
-            Message
-          </span>
-          <span style={{ color: "#8E8E93", display: "flex" }}>
-            <EmojiIcon size={u(20)} />
-          </span>
-        </div>
-        <span style={{ color: "#8E8E93", display: "flex" }}>
-          <MicIcon size={u(22)} />
-        </span>
+          <span style={{ fontSize: u(17), color: statusColor }}>Message</span>
+          <HugeiconsIcon icon={StickerIcon} size={u(24)} strokeWidth={1.8} />
+        </Glass>
+        <Glass material={WALLPAPER_GLASS} style={round}>
+          <HugeiconsIcon icon={Mic01Icon} size={u(23)} strokeWidth={2} />
+        </Glass>
       </div>
-      {isPhone && <HomeIndicator scale={K} background={chromeBg} />}
     </div>
   );
 }

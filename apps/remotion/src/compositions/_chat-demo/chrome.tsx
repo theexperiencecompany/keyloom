@@ -1,68 +1,117 @@
 "use client";
 
+import type { CSSProperties, ReactNode } from "react";
 import { StatusBar } from "../_imessage-thread/StatusBar";
 
-/**
- * Compact iOS status bar + home indicator for the WhatsApp/Telegram scenes.
- *
- * iMessageThread draws Apple's exact 402pt status-bar SVG; these two scenes
- * lay out at 375pt and stack a 44pt status bar above a 44pt nav bar, so they
- * need the same chrome at that scale. Glyphs are simplified paths at the same
- * optical weight — at 17pt they read identically, and they scale with the
- * scene's `designWidth` unit.
- */
-
 /** Height of the status bar on a phone with a Dynamic Island, in points. */
-export const STATUS_BAR_H = 54;
+const STATUS_BAR_H = 54;
+/** What a phone keeps clear for the home indicator. */
+const HOME_INDICATOR_H = 34;
+/** The status bar artwork is drawn for a 402 x 62 screen. */
+const STATUS_ART = { w: 402, h: 62 };
 
-export function ChatStatusBar({
-  time = "9:41",
-  width = 375,
-  background = "transparent",
-}: {
-  time?: string;
-  width?: number;
-  background?: string;
-}) {
-  return (
-    <div style={{ background, flexShrink: 0, display: "flex" }}>
-      <StatusBar time={time} width={width} absolute={false} />
-    </div>
-  );
+/**
+ * Where a chat sits on its screen. `embedded` chats are drawn inside a phone that
+ * supplies its own status bar; a narrow standalone chat draws the phone's chrome
+ * itself; a wide one is a desktop-style frame with neither.
+ */
+export function chatScreen(designWidth: number, embedded: boolean) {
+  const isPhone = embedded || designWidth < 420;
+  const statusBar = embedded
+    ? STATUS_BAR_H
+    : (STATUS_ART.h * designWidth) / STATUS_ART.w;
+  return {
+    isPhone,
+    top: isPhone ? statusBar : 8,
+    bottom: isPhone ? HOME_INDICATOR_H : 8,
+  };
 }
 
-/** iOS home indicator: 134×5 black pill, 8pt above the bottom edge. */
-export function HomeIndicator({
-  scale = 1,
-  color = "#000",
-  background = "transparent",
+/** The status bar and home indicator of a standalone phone-width chat, floating over it. */
+export function SystemChrome({
+  designWidth,
+  embedded,
+  color,
 }: {
-  scale?: number;
-  color?: string;
-  background?: string;
+  designWidth: number;
+  embedded: boolean;
+  color: string;
 }) {
-  const u = (n: number) => n * scale;
+  if (embedded || !chatScreen(designWidth, embedded).isPhone) return null;
+  const u = (n: number) => (n * designWidth) / STATUS_ART.w;
   return (
-    <div
-      style={{
-        height: u(34),
-        flexShrink: 0,
-        background,
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "center",
-        paddingBottom: u(8),
-        boxSizing: "border-box",
-      }}
-    >
+    <>
+      <div style={{ position: "absolute", top: 0, left: 0, zIndex: 3 }}>
+        <StatusBar
+          time="9:41"
+          width={designWidth}
+          absolute={false}
+          color={color}
+        />
+      </div>
       <div
         style={{
+          position: "absolute",
+          bottom: u(8),
+          left: "50%",
+          transform: "translateX(-50%)",
           width: u(134),
           height: u(5),
           borderRadius: u(3),
           background: color,
+          zIndex: 3,
         }}
       />
+    </>
+  );
+}
+
+/** A floating Liquid Glass control: a circle when square, a capsule when wide. */
+export function Glass({
+  material,
+  style,
+  children,
+}: {
+  material: CSSProperties;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        ...material,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        borderRadius: 9999,
+        ...style,
+      }}
+    >
+      {children}
     </div>
+  );
+}
+
+/** iOS 26's scroll edge: messages fade into the chat as they pass under the status bar and header. */
+export function ScrollEdge({
+  height,
+  color,
+}: {
+  height: number;
+  color: string;
+}) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height,
+        zIndex: 1,
+        background: `linear-gradient(180deg, ${color} 40%, transparent 100%)`,
+      }}
+    />
   );
 }

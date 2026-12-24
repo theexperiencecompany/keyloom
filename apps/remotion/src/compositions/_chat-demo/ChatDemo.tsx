@@ -9,6 +9,7 @@
  * import path `../_chat-demo/ChatDemo` stays stable.
  */
 
+import { loadSFPro } from "../_imessage-thread/fonts";
 import { DEFAULT_AVATAR } from "./defaults";
 import { DiscordDemo } from "./platforms/discord";
 import { SlackDemo } from "./platforms/slack";
@@ -48,6 +49,8 @@ export function ChatDemo({
   designWidth,
   embedded,
 }: ChatDemoProps) {
+  // The system face of the chats and the status bar clock; a headless render has no Apple fonts.
+  void loadSFPro();
   switch (platform) {
     case "whatsapp":
       return (
@@ -56,6 +59,7 @@ export function ChatDemo({
           title={title}
           headerAvatar={headerAvatar ?? DEFAULT_AVATAR}
           clip={clip}
+          theme={theme}
           designWidth={designWidth}
           embedded={embedded}
         />
@@ -65,12 +69,24 @@ export function ChatDemo({
         <SlackDemo
           messages={messages}
           title={title}
+          headerAvatar={headerAvatar}
           theme={theme ?? "light"}
           clip={clip}
+          designWidth={designWidth}
+          embedded={embedded}
         />
       );
     case "discord":
-      return <DiscordDemo messages={messages} title={title} clip={clip} />;
+      return (
+        <DiscordDemo
+          messages={messages}
+          title={title}
+          headerAvatar={headerAvatar}
+          clip={clip}
+          designWidth={designWidth}
+          embedded={embedded}
+        />
+      );
     case "telegram":
       return (
         <TelegramDemo

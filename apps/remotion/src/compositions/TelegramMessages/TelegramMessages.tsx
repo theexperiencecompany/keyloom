@@ -5,6 +5,7 @@ import { SmartAudio } from "../../smart-audio";
 import { useDesignFrame } from "../../use-design-frame";
 import { ChatDemo, type ChatMessageItem } from "../_chat-demo/ChatDemo";
 import { ChatFill } from "../_chat-demo/ChatFill";
+import { TELEGRAM_STYLE } from "../_chat-demo/defaults";
 import { threadAsset } from "../_imessage-thread/asset";
 
 export type TelegramMessagesProps = {
@@ -86,19 +87,11 @@ export const TelegramMessages: React.FC<TelegramMessagesProps> = ({
   const designWidth = Math.min(width / scale, 470);
   const items = buildItems(messages, frame);
 
-  // Authentic Telegram defaults; clipStyle overrides the chat wallpaper,
-  // primary text, root font, and the Telegram-blue accent (header/composer icons).
-  const s = resolveClipStyle(clipStyle, {
-    background: "#8DB3E0",
-    color: "#060606",
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif',
-    accent: "#037EE5",
-  });
+  const s = resolveClipStyle(clipStyle, TELEGRAM_STYLE);
 
   return (
     <>
-      <ChatFill backdrop={s.background} chromeColor="#FFFFFF" scale={scale}>
+      <ChatFill backdrop={s.background} scale={scale}>
         <ChatDemo
           platform="telegram"
           title={contactName}

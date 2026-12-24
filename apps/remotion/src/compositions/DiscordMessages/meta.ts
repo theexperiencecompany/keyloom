@@ -7,7 +7,7 @@ export const DISCORD_MESSAGES_WIDTH = 1280;
 export const DISCORD_MESSAGES_HEIGHT = 720;
 
 export const discordMessagesDefaultProps: DiscordMessagesProps = {
-  contactName: "general",
+  contactName: "gaia",
   messages: [
     {
       text: "anyone playing tonight?",
@@ -51,7 +51,7 @@ export const discordMessagesInfo: CompositionInfo<DiscordMessagesProps> = {
   category: "social",
   title: "Discord Messages",
   description:
-    "An animated Discord-style channel conversation in the dark theme with colored usernames and typing indicator.",
+    "An animated Discord-style direct message in the dark theme, with an app tag and typing indicator.",
   durationInFrames: DISCORD_MESSAGES_DURATION,
   fps: DISCORD_MESSAGES_FPS,
   width: DISCORD_MESSAGES_WIDTH,
@@ -59,7 +59,7 @@ export const discordMessagesInfo: CompositionInfo<DiscordMessagesProps> = {
   defaultProps: discordMessagesDefaultProps,
   phoneFitMode: "cover",
   fields: [
-    { kind: "text", key: "contactName", label: "Channel name" },
+    { kind: "text", key: "contactName", label: "Contact name" },
     { kind: "chat", key: "messages", label: "Messages" },
     {
       kind: "select",

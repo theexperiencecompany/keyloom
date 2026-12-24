@@ -1,9 +1,11 @@
 "use client";
+import { useVideoConfig } from "remotion";
 import { type ClipStyle, resolveClipStyle } from "../../clip-style";
 import type { ChatMessage } from "../../editors/types";
 import { useDesignFrame } from "../../use-design-frame";
 import { ChatDemo, type ChatMessageItem } from "../_chat-demo/ChatDemo";
 import { ChatFill } from "../_chat-demo/ChatFill";
+import { SLACK_STYLE } from "../_chat-demo/defaults";
 
 export type SlackMessagesProps = {
   contactName: string;
@@ -40,6 +42,9 @@ function buildItems(
       // bubble alignment, so it's always "them".
       from: "them",
       author: isGaia ? "GAIA" : "Aryan",
+      bot: isGaia,
+      time: m.time ?? "9:41",
+      divider: m.divider,
       avatar: isGaia ? rightAvatar : leftAvatar,
       text: m.text,
       typing: isTyping,
@@ -59,34 +64,22 @@ export const SlackMessages: React.FC<SlackMessagesProps> = ({
   rightAvatar = DEFAULT_RIGHT_AVATAR,
   clipStyle,
 }) => {
+  const { width } = useVideoConfig();
   const frame = useDesignFrame();
+  const designWidth = Math.min(width / scale, 470);
   const items = buildItems(messages, frame, leftAvatar, rightAvatar);
-
-  // Slack is a channel view (no outgoing bubble). theme decides the DEFAULT
-  // background/text; a clipStyle override wins. Accent has no single clean
-  // element here, so the aubergine brand color is left to authentic chrome.
-  const themeBg = theme === "dark" ? "#1A1D21" : "#FFFFFF";
-  const s = resolveClipStyle(clipStyle, {
-    background: themeBg,
-    color: theme === "dark" ? "#D1D2D3" : "#1D1C1D",
-    fontFamily:
-      '"Slack-Lato", "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-    accent: "#4a154b",
-  });
+  const s = resolveClipStyle(clipStyle, SLACK_STYLE[theme]);
 
   return (
-    <ChatFill
-      backdrop={s.background}
-      chromeColor={themeBg}
-      scale={scale}
-      orientation={orientation}
-    >
+    <ChatFill backdrop={s.background} scale={scale} orientation={orientation}>
       <ChatDemo
         platform="slack"
         title={contactName}
+        headerAvatar={rightAvatar}
         theme={theme}
         messages={items}
         clip={s}
+        designWidth={designWidth}
       />
     </ChatFill>
   );

@@ -6,6 +6,7 @@ import { SmartAudio } from "../../smart-audio";
 import { useDesignFrame } from "../../use-design-frame";
 import { ChatDemo, type ChatMessageItem } from "../_chat-demo/ChatDemo";
 import { ChatFill } from "../_chat-demo/ChatFill";
+import { WHATSAPP_STYLE } from "../_chat-demo/defaults";
 import { threadAsset } from "../_imessage-thread/asset";
 
 export type WhatsAppMessagesProps = {
@@ -114,26 +115,12 @@ export const WhatsAppMessages: React.FC<WhatsAppMessagesProps> = ({
   const frame = useDesignFrame();
   const designWidth = Math.min(width / scale, 470);
   const items = buildItems(messages, frame);
-  const dark = theme === "dark";
 
-  // Authentic WhatsApp palettes. Light outgoing is the pale #d9fdd3 (not the
-  // brand green — that reads as Telegram); dark mode is #005c4b / #1f2c34 on
-  // #0b141a. clipStyle still overrides background/text/font/accent.
-  const s = resolveClipStyle(clipStyle, {
-    background: dark ? "#0B141A" : "#DCF2E0",
-    color: dark ? "#e9edef" : "#0b141a",
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-    accent: "#25d366",
-  });
+  const s = resolveClipStyle(clipStyle, WHATSAPP_STYLE[theme]);
 
   return (
     <>
-      <ChatFill
-        backdrop={s.background}
-        chromeColor={dark ? "#1F2C34" : "#F7F7F7"}
-        scale={scale}
-      >
+      <ChatFill backdrop={s.background} scale={scale}>
         <ChatDemo
           platform="whatsapp"
           title={contactName}

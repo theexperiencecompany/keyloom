@@ -10,7 +10,8 @@ export interface ChatMessageItem {
   image?: string;
   time?: string;
   author?: string;
-  authorColor?: string;
+  /** The author is an app, which Slack and Discord tag beside its name. */
+  bot?: boolean;
   avatar?: string;
   typing?: boolean;
   /** Frames since this message first became visible. Drives the pop-in animation. */
@@ -50,8 +51,8 @@ export interface ChatDemoProps {
    * tint.
    */
   clip: ClipStyleDefaults;
-  /** Logical width the platform lays out at (375 = phone reference). */
+  /** Logical width the platform lays out at; under 420 it is a phone screen. */
   designWidth?: number;
-  /** Drawn on a phone that supplies the status bar (WhatsApp and Telegram): leaves room for it, and stacks messages from the top. */
+  /** Drawn on a phone that supplies the status bar: leaves room for it, and stacks messages from the top. */
   embedded?: boolean;
 }
