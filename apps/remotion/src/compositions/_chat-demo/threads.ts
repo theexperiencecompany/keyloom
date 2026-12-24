@@ -25,7 +25,8 @@ export function groupByAuthor(messages: ChatMessageItem[]): AuthorGroup[] {
   const out: AuthorGroup[] = [];
   for (const m of messages) {
     const last = out[out.length - 1];
-    if (last && last.author.name === (m.author ?? "Unknown")) {
+    // A day divider starts a new group, so it has a row to sit above.
+    if (last && !m.divider && last.author.name === (m.author ?? "Unknown")) {
       last.items.push(m);
     } else {
       out.push({

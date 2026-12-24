@@ -38,6 +38,9 @@ import type { ChatMessageItem } from "../types";
  *  composer    48pt glass pill: + · Message · sticker · camera · mic
  * ========================================================================= */
 
+/** Backed, so dark mode's light ink stays readable over any custom wallpaper. */
+const DARK_CHROME = { ...DARK_GLASS, background: "rgba(31,44,52,0.86)" };
+
 type Props = {
   messages: ChatMessageItem[];
   title?: string;
@@ -62,7 +65,7 @@ export function WhatsAppDemo({
   const u = (n: number) => n * K;
 
   const dark = theme === "dark";
-  const material = dark ? DARK_GLASS : WALLPAPER_GLASS;
+  const material = dark ? DARK_CHROME : WALLPAPER_GLASS;
   const myBubble = dark ? "#005C4B" : "#D9FDD3";
   const theirBubble = dark ? "#1F2C34" : "#FFFFFF";
   const textColor = clip.color;

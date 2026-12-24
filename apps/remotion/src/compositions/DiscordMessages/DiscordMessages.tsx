@@ -42,7 +42,7 @@ function buildItems(
       avatar: isMe ? rightAvatar : leftAvatar,
       text: m.text,
       typing: isTyping,
-      time: m.time ?? "9:41",
+      time: "9:41",
       enterFrames: local,
     });
   }

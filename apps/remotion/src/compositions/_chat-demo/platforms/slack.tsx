@@ -75,6 +75,7 @@ const TABS: { label: string; icon: IconSvgElement }[] = [
   { label: "Search", icon: Search01Icon },
 ];
 const SELECTED_TAB = "Search";
+/** The text cursor. A wide frame has no tab bar, so there it takes the accent. */
 const CARET = "#4A6FEA";
 
 export function SlackDemo({
@@ -221,6 +222,7 @@ export function SlackDemo({
         style={{
           position: "absolute",
           top: screen.top,
+          zIndex: 2,
           left: u(16),
           right: u(16),
           display: "flex",
@@ -311,7 +313,13 @@ export function SlackDemo({
             color: palette.muted,
           }}
         >
-          <span style={{ width: u(2), height: u(23), background: CARET }} />
+          <span
+            style={{
+              width: u(2),
+              height: u(23),
+              background: screen.isPhone ? CARET : clip.accent,
+            }}
+          />
           Add a reply
         </div>
         <div
