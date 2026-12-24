@@ -2,19 +2,20 @@ import type React from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { continueRender, delayRender, spring } from "remotion";
 import { DESIGN_FPS, useDesignFrame } from "../../use-design-frame";
-import { Keyboard } from "../_chat-demo/Keyboard";
 import { Divider, DROPLET_DROP, TextBubble, TypingBubble } from "./Bubble";
-import { SEND_PAUSE } from "./build";
 import { ComposerIOS26 } from "./ComposerIOS26";
-import { loadSFPro, SF_TEXT } from "./fonts";
+import { loadSFPro } from "./fonts";
 import { HeaderIOS26 } from "./HeaderIOS26";
+import { HookBand } from "./HookBand";
 import type { Look } from "./look";
+import { NotificationBanner } from "./NotificationBanner";
 import { SCREEN_W } from "./Phone";
 import {
-  EmojiText,
+  CallCard,
   ImageStack,
   Img,
   LinkCard,
+  MapCard,
   Receipt,
   TAPBACK_OVERHANG,
   Tapback,
@@ -23,7 +24,8 @@ import {
 } from "./parts";
 import type { Sender, ThreadItem } from "./types";
 
-type Slot = Exclude<ThreadItem, { kind: "reaction" }>;
+type Slot = Exclude<ThreadItem, { kind: "reaction" | "banner" }>;
+type Banner = Extract<ThreadItem, { kind: "banner" }>;
 type Reaction = Extract<ThreadItem, { kind: "reaction" }>;
 
 const TYPING_H = 38;
@@ -120,6 +122,7 @@ function Content({
           progress={1}
           width={STACK_W}
           aspect={item.aspect ?? 1.9}
+          side={sideOf(item.from)}
         />
       );
     case "link":
@@ -129,6 +132,19 @@ function Content({
           domain={item.domain}
           image={item.image}
           progress={1}
+          look={look}
+        />
+      );
+    case "map":
+      return <MapCard map={item.map} elapsed={0} progress={1} look={look} />;
+    case "call":
+      return (
+        <CallCard
+          contact={item.with}
+          steps={item.steps}
+          elapsed={0}
+          progress={1}
+          tail={tail}
           look={look}
         />
       );
@@ -179,30 +195,43 @@ function useHeights(items: Slot[], look: Look) {
   return { heights, measurer };
 }
 
+const HOOK_EDGE_FADE_PX = 36;
+
+/** Bubbles scrolling up toward the hook band fade out over its bottom edge instead of being cut flat. */
+const topFade = (px: number): React.CSSProperties => {
+  const mask = `linear-gradient(to bottom, transparent 0, #000 ${px}px)`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+};
+
 export function Thread({
   script,
   contactName,
   contactAvatar,
-  keyboard = false,
+  hook,
   look,
   anchor = "bottom",
+  readReceiptText,
 }: {
   script: ThreadItem[];
   contactName: string;
   /** Path under public/imessage-thread/. */
   contactAvatar: string;
-  /** Show the iOS 18 keyboard under the composer, with keys popping as the user types. The iOS 26 look has no keyboard. */
-  keyboard?: boolean;
+  /** Hook caption in a band under the header; `visible` fades 1 to 0 and the band gives its room back to the thread. */
+  hook?: { text: string; visible: number };
   look: Look;
   /** Where the messages stack: above the composer, or from under the header for a phone cropped at the bottom. */
   anchor?: "bottom" | "top";
-  /** TEMPORARY: which Liquid Glass treatment the iOS 26 chrome uses. */
+  /** Shown under the latest sent message in place of "Read <time>". */
+  readReceiptText?: string;
 }) {
   const m = METRICS[look];
   const frame = useDesignFrame();
   const fps = DESIGN_FPS;
   const t = frame / fps;
-  const slots = script.filter((s): s is Slot => s.kind !== "reaction");
+  const slots = script.filter(
+    (s): s is Slot => s.kind !== "reaction" && s.kind !== "banner",
+  );
+  const banners = script.filter((s): s is Banner => s.kind === "banner");
   const reactions = script.filter((s): s is Reaction => s.kind === "reaction");
   const { heights, measurer } = useHeights(slots, look);
 
@@ -350,6 +379,7 @@ export function Thread({
                     progress={land}
                     width={STACK_W}
                     aspect={item.aspect ?? 1.9}
+                    side={side}
                   />
                 </div>
               ) : item.kind === "link" ? (
@@ -365,9 +395,27 @@ export function Thread({
                     domain={item.domain}
                     image={item.image}
                     progress={land}
+                    side={side}
                     look={look}
                   />
                 </div>
+              ) : item.kind === "map" ? (
+                <MapCard
+                  map={item.map}
+                  elapsed={Math.max(0, t - item.at)}
+                  progress={land}
+                  tail={tail}
+                  look={look}
+                />
+              ) : item.kind === "call" ? (
+                <CallCard
+                  contact={item.with}
+                  steps={item.steps}
+                  elapsed={Math.max(0, t - item.at)}
+                  progress={land}
+                  tail={tail}
+                  look={look}
+                />
               ) : (
                 <Content item={item} tail={tail} look={look} />
               )}
@@ -396,6 +444,7 @@ export function Thread({
                   <div style={{ gridArea: "1 / 1" }}>
                     <Receipt
                       status="read"
+                      text={readReceiptText}
                       time={
                         readTime && readTime.kind === "divider"
                           ? readTime.time
@@ -434,34 +483,6 @@ export function Thread({
     );
   });
 
-  // What the user is typing right now (text messages from "user" carry `compose` seconds).
-  const composing = slots.find(
-    (s): s is Extract<Slot, { kind: "text" }> =>
-      s.kind === "text" &&
-      s.from === "user" &&
-      !!s.compose &&
-      t < s.at &&
-      t >= s.at - s.compose - SEND_PAUSE,
-  );
-  let draft = "";
-  let pressedKey: string | null = null;
-  let pressT = 0;
-  if (composing) {
-    const chars = Array.from(composing.text);
-    const k = Math.min(
-      1,
-      (t - (composing.at - (composing.compose ?? 0) - SEND_PAUSE)) /
-        (composing.compose ?? 1),
-    );
-    const revealed = Math.round(chars.length * k);
-    draft = chars.slice(0, revealed).join("");
-    const lastTyped = chars[revealed - 1];
-    if (k < 1 && lastTyped) {
-      pressedKey = lastTyped.toLowerCase();
-      pressT = (chars.length * k + 0.5) % 1;
-    }
-  }
-
   // Fullscreen photo viewer: a tap on an images beat expands it edge to
   // edge over the whole thread for the tap's hold. With `cycle`, it flicks
   // through fullscreen frames (hard cuts) instead of holding one photo.
@@ -499,6 +520,7 @@ export function Thread({
       }}
     >
       {measurer}
+      {hook && <HookBand text={hook.text} visible={hook.visible} />}
       <div
         style={{
           flex: 1,
@@ -508,6 +530,7 @@ export function Thread({
           flexDirection: "column",
           justifyContent: anchor === "top" ? "flex-start" : "flex-end",
           padding: `${anchor === "top" ? HEADER_H + TOP_ANCHOR_GAP : 0}px ${m.padRight}px ${m.padBottom}px ${m.padLeft}px`,
+          ...(hook ? topFade(hook.visible * HOOK_EDGE_FADE_PX) : {}),
         }}
       >
         {heights && rows}
@@ -519,22 +542,17 @@ export function Thread({
             avatar={contactAvatar}
             scrollFade={anchor === "bottom"}
           />
-          <ComposerIOS26 draft={draft} />
+          <ComposerIOS26 />
         </>
       ) : (
         <>
           <Header name={contactName} avatar={contactAvatar} />
-          <Composer draft={draft} keyboard={keyboard} />
+          <Composer />
         </>
       )}
-      {look === "ios18" && keyboard && (
-        <Keyboard
-          pressedKey={pressedKey}
-          pressT={pressT}
-          width={SCREEN_W}
-          fontFamily={SF_TEXT}
-        />
-      )}
+      {banners.map((b) => (
+        <NotificationBanner key={b.id} item={b} />
+      ))}
       {expandedSrc && (
         <div
           style={{
@@ -659,14 +677,12 @@ function Header({ name, avatar }: { name: string; avatar: string }) {
   );
 }
 
-function Composer({ draft, keyboard }: { draft: string; keyboard: boolean }) {
-  const typing = draft.length > 0;
+function Composer() {
   return (
     <div
       style={{
         flexShrink: 0,
-        // With the keyboard up, the home-indicator gap belongs to the keyboard, not the composer.
-        padding: keyboard ? "8px 12px 6px" : "8px 12px 40px",
+        padding: "8px 12px 40px",
         display: "flex",
         alignItems: "flex-end",
         gap: 8,
@@ -721,67 +737,23 @@ function Composer({ draft, keyboard }: { draft: string; keyboard: boolean }) {
             wordBreak: "break-word",
           }}
         >
-          {typing ? (
-            <span style={{ color: "#000" }}>
-              <EmojiText text={draft} />
-              <span
-                style={{
-                  display: "inline-block",
-                  width: 2,
-                  height: 21,
-                  marginLeft: 1,
-                  verticalAlign: "-4px",
-                  borderRadius: 1,
-                  background: BLUE,
-                }}
-              />
-            </span>
-          ) : (
-            <span style={{ color: "rgba(60,60,67,0.3)" }}>iMessage</span>
-          )}
+          <span style={{ color: "rgba(60,60,67,0.3)" }}>iMessage</span>
         </div>
-        {typing ? (
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              flexShrink: 0,
-              borderRadius: 14,
-              background: BLUE,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              marginLeft: 6,
-            }}
-          >
-            <svg width="14" height="16" viewBox="0 0 14 16">
-              <path
-                d="M7 14.5V2M1.5 7.5L7 2l5.5 5.5"
-                stroke="#fff"
-                strokeWidth="2.4"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-        ) : (
-          <svg
-            width="14"
-            height="20"
-            viewBox="0 0 14 20"
-            style={{ margin: "4px 6px", flexShrink: 0 }}
-          >
-            <rect x="4" y="1" width="6" height="11" rx="3" fill="#8E8E93" />
-            <path
-              d="M1.5 9a5.5 5.5 0 0 0 11 0M7 14.5V18.5"
-              stroke="#8E8E93"
-              strokeWidth="1.6"
-              fill="none"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
+        <svg
+          width="14"
+          height="20"
+          viewBox="0 0 14 20"
+          style={{ margin: "4px 6px", flexShrink: 0 }}
+        >
+          <rect x="4" y="1" width="6" height="11" rx="3" fill="#8E8E93" />
+          <path
+            d="M1.5 9a5.5 5.5 0 0 0 11 0M7 14.5V18.5"
+            stroke="#8E8E93"
+            strokeWidth="1.6"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
     </div>
   );

@@ -12,12 +12,57 @@ const WIFI =
 const BATTERY =
   "M361.084 29.9865V33.9957C361.484 33.8855 362.415 32.9934 362.415 31.9911C362.415 30.9888 361.484 30.0967 361.084 29.9865ZM360.083 33.1638C360.083 33.3743 360.083 33.5848 360.083 33.7953C360.083 33.9757 360.083 34.1461 360.083 34.3265C360.073 34.7174 360.053 35.0983 359.983 35.4892C359.913 35.8801 359.803 36.2409 359.623 36.5917C359.443 36.9425 359.213 37.2532 358.943 37.5239C358.673 37.7945 358.353 38.025 358.012 38.2054C357.662 38.3859 357.302 38.4961 356.912 38.5663C356.532 38.6364 356.142 38.6565 355.751 38.6665C355.571 38.6665 355.401 38.6665 355.221 38.6665C355.011 38.6665 354.801 38.6665 354.591 38.6665H340.574C340.364 38.6665 340.154 38.6665 339.944 38.6665C339.764 38.6665 339.594 38.6665 339.414 38.6665C339.023 38.6565 338.643 38.6364 338.253 38.5663C337.863 38.4961 337.503 38.3859 337.153 38.2054C336.812 38.025 336.492 37.7945 336.222 37.5239C335.952 37.2532 335.722 36.9325 335.542 36.5917C335.362 36.2409 335.252 35.8801 335.182 35.4892C335.112 35.1083 335.092 34.7174 335.082 34.3265C335.082 34.1461 335.082 33.9757 335.082 33.7953C335.082 33.5848 335.082 33.3743 335.082 33.1638V31.1592C335.082 30.9487 335.082 30.7382 335.082 30.5277C335.082 30.3473 335.082 30.1769 335.082 29.9965C335.092 29.6056 335.112 29.2247 335.182 28.8438C335.252 28.4529 335.362 28.0921 335.542 27.7413C335.722 27.3905 335.952 27.0798 336.222 26.8091C336.492 26.5385 336.812 26.308 337.153 26.1276C337.503 25.9471 337.863 25.8369 338.253 25.7667C338.633 25.6966 339.023 25.6765 339.414 25.6665C339.594 25.6665 339.764 25.6665 339.944 25.6665C340.154 25.6665 340.364 25.6665 340.574 25.6665H354.581C354.791 25.6665 355.001 25.6665 355.211 25.6665C355.391 25.6665 355.561 25.6665 355.741 25.6665C356.132 25.6765 356.512 25.6966 356.902 25.7667C357.292 25.8369 357.652 25.9471 358.002 26.1276C358.353 26.308 358.663 26.5385 358.933 26.8091C359.203 27.0798 359.433 27.4005 359.613 27.7413C359.793 28.0921 359.903 28.4529 359.973 28.8438C360.043 29.2247 360.063 29.6156 360.073 29.9965C360.073 30.1769 360.073 30.3473 360.073 30.5277C360.073 30.7382 360.073 30.9487 360.073 31.1592V33.1638H360.083Z";
 
+// iOS low-battery look at 0%: grey empty outline, red sliver and red "0".
+const BATTERY_NUB =
+  "M361.084 29.9865V33.9957C361.484 33.8855 362.415 32.9934 362.415 31.9911C362.415 30.9888 361.484 30.0967 361.084 29.9865Z";
+const LOW_BATTERY_RED = "#FF3B30";
+const LOW_BATTERY_OUTLINE_OPACITY = 0.4;
+
+function EmptyBattery({ color }: { color: string }) {
+  return (
+    <>
+      <rect
+        x={335.58}
+        y={26.17}
+        width={24}
+        height={12}
+        rx={3.8}
+        stroke={color}
+        strokeOpacity={LOW_BATTERY_OUTLINE_OPACITY}
+      />
+      <path
+        d={BATTERY_NUB}
+        fill={color}
+        fillOpacity={LOW_BATTERY_OUTLINE_OPACITY}
+      />
+      <rect
+        x={337.2}
+        y={27.8}
+        width={2.4}
+        height={8.8}
+        rx={1.2}
+        fill={LOW_BATTERY_RED}
+      />
+      <text
+        x={349.5}
+        y={36.1}
+        textAnchor="middle"
+        fill={LOW_BATTERY_RED}
+        style={{ fontFamily: SF_TEXT, fontSize: 11.5, fontWeight: 600 }}
+      >
+        0
+      </text>
+    </>
+  );
+}
+
 export function StatusBar({
   time,
   island = false,
   width = SCREEN_W,
   absolute = true,
   color = "black",
+  batteryLevel = 100,
 }: {
   time: string;
   /** Draw the Dynamic Island (phone mockup); a screen recording omits it. */
@@ -28,6 +73,8 @@ export function StatusBar({
   absolute?: boolean;
   /** Glyph colour: black over a light screen, white over a lock-screen wallpaper. */
   color?: string;
+  /** 0 draws the iOS low-battery look; anything else the full battery. */
+  batteryLevel?: number;
 }) {
   return (
     <svg
@@ -67,7 +114,11 @@ export function StatusBar({
       )}
       <path d={CELLULAR} fill={color} />
       <path fillRule="evenodd" clipRule="evenodd" d={WIFI} fill={color} />
-      <path fillRule="evenodd" clipRule="evenodd" d={BATTERY} fill={color} />
+      {batteryLevel === 0 ? (
+        <EmptyBattery color={color} />
+      ) : (
+        <path fillRule="evenodd" clipRule="evenodd" d={BATTERY} fill={color} />
+      )}
     </svg>
   );
 }

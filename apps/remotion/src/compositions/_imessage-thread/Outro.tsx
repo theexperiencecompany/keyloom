@@ -9,15 +9,18 @@ import {
 import { SmartAudio } from "../../smart-audio";
 import { DESIGN_FPS, useDesignFrame } from "../../use-design-frame";
 import { keyboardSfx, threadAsset } from "./asset";
-import { SF_TEXT } from "./fonts";
+import { SF_DISPLAY, SF_TEXT } from "./fonts";
+import { glass } from "./look";
 
 // Seconds into the outro.
 const TYPE_START = 0.25;
 const PER_CHAR = 0.06;
 const KEY_SFX_SECONDS = 0.1;
+const TAGLINE = "let GAIA just handle it";
 
-// Dark Google-style search bar on black types the URL; the GAIA wordmark sits small at the bottom.
-export function Outro({ url }: { url: string }) {
+// Light-grey end card in the chat's own look: an iMessage input pill with the Google G types the URL under the
+// tagline (a story part shows its "follow for part N" line instead); the GAIA wordmark sits small at the bottom.
+export function Outro({ url, cta }: { url: string; cta?: string }) {
   const frame = useDesignFrame();
   const t = frame / DESIGN_FPS;
   const { width, height, fps } = useVideoConfig();
@@ -43,7 +46,7 @@ export function Outro({ url }: { url: string }) {
   return (
     <AbsoluteFill
       style={{
-        background: "#000",
+        background: "#F2F2F7",
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -53,8 +56,8 @@ export function Outro({ url }: { url: string }) {
           width: barW,
           height: barH,
           borderRadius: barH / 2,
-          background: "#303134",
-          border: "1px solid #5F6368",
+          ...glass(),
+          background: "#fff",
           display: "flex",
           alignItems: "center",
           gap: barH * 0.24,
@@ -63,7 +66,7 @@ export function Outro({ url }: { url: string }) {
           transform: `scale(${0.94 + 0.06 * enter})`,
           fontFamily: SF_TEXT,
           fontSize,
-          color: "#E8EAED",
+          color: "#000",
         }}
       >
         <GoogleG size={fontSize * 1.15} />
@@ -76,14 +79,32 @@ export function Outro({ url }: { url: string }) {
               height: fontSize * 1.1,
               marginLeft: 2,
               verticalAlign: "middle",
-              background: "#8AB4F8",
+              background: "#007AFF",
               opacity: caretOn ? 1 : 0,
             }}
           />
         </span>
       </div>
+      <div
+        style={{
+          position: "absolute",
+          left: width * 0.08,
+          right: width * 0.08,
+          bottom: height / 2 + barH / 2 + height * 0.05,
+          textAlign: "center",
+          fontFamily: SF_DISPLAY,
+          fontWeight: 700,
+          fontSize: width * 0.075,
+          lineHeight: 1.15,
+          color: "#000",
+          opacity: enter,
+          transform: `translateY(${(1 - enter) * height * 0.02}px)`,
+        }}
+      >
+        {cta ?? TAGLINE}
+      </div>
       <Img
-        src={threadAsset("brand/gaia-wordmark-white.webp")}
+        src={threadAsset("brand/gaia-wordmark-black.webp")}
         style={{
           position: "absolute",
           bottom: height * 0.1,

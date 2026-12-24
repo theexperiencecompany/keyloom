@@ -2,7 +2,7 @@
 import { AbsoluteFill, interpolate, useVideoConfig } from "remotion";
 import { type ClipStyle, resolveClipStyle } from "../../clip-style";
 import type { ChatMessage } from "../../editors/types";
-import { SANS_FONT } from "../../fonts";
+import { loadBundledFont, SANS_FONT } from "../../fonts";
 import { useDesignFrame } from "../../use-design-frame";
 import { EXPAND_FRAMES, progressiveText, WEB_BEAT } from "./timing";
 import {
@@ -48,6 +48,7 @@ export const WebThread: React.FC<WebThreadProps> = ({
   startExpanded = false,
   clipStyle,
 }) => {
+  loadBundledFont("Inter");
   const frame = useDesignFrame();
   const { width, height } = useVideoConfig();
   // The scene is authored against a 1280-wide desktop frame. For a portrait

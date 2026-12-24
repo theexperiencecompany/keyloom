@@ -3,6 +3,7 @@
 // avatar with a 1pt glass rim, and a glass name pill overlapping it by 4pt.
 import type React from "react";
 import { glass, IOS26_ICON } from "./look";
+import { SCREEN_W } from "./Phone";
 import { Img, threadAsset } from "./parts";
 
 const BUTTON = 45;
@@ -14,6 +15,10 @@ const AVATAR_TOP = 62;
 const PILL_TOP = 121;
 const PILL_H = 29;
 const FADE_H = 235;
+/** Where the name pill ends: nothing may overlap the header above this line (pt from the screen top). */
+export const HEADER_BOTTOM = PILL_TOP + PILL_H;
+// The pill sits below the buttons, so it may use the full width minus the thread's side margin.
+const NAME_MAX_W = SCREEN_W - 2 * BACK_LEFT;
 
 // Icon paths keep the reference SVG's absolute coordinates; each control translates by its own origin.
 const BACK_CHEVRON =
@@ -155,13 +160,23 @@ export function HeaderIOS26({
           alignItems: "center",
           gap: 11,
           whiteSpace: "nowrap",
+          maxWidth: NAME_MAX_W,
+          boxSizing: "border-box",
           fontSize: 17,
           fontWeight: 500,
           lineHeight: `${PILL_H}px`,
           color: "#000",
         }}
       >
-        <span>{name}</span>
+        <span
+          style={{
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {name}
+        </span>
         <svg
           width="6.24"
           height="10.9"

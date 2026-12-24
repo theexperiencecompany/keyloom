@@ -8,21 +8,19 @@
 //   footer     16pt side padding, 8.5pt top, 9pt bottom
 //   title      15pt semibold black, 18.5pt leading, max 2 lines
 //   domain     13pt regular, rgba(60,60,67,0.6) (secondaryLabel), 2pt below
+import type React from "react";
 import { Img, interpolate } from "remotion";
 import { threadAsset } from "./asset";
-import { DropletTail } from "./Bubble";
+import { DropletTail, TAIL_LEFT, TAIL_RIGHT } from "./Bubble";
 import { SF_TEXT, tracking } from "./fonts";
 import { type Look, RECEIVED_GREY } from "./look";
-
-const TAIL_LEFT =
-  "M 20 0 L 20 2 A 16 16 0 0 1 4 18 L 0 18 L 0 17.54 A 10 10 0 0 0 7 8 L 7 0 Z";
-const TAIL_RIGHT =
-  "M 0 0 L 0 2 A 16 16 0 0 0 16 18 L 20 18 L 20 17.54 A 10 10 0 0 1 13 8 L 13 0 Z";
 
 export function LinkCard({
   title,
   domain,
   image,
+  media,
+  accessory,
   progress = 1,
   width = 262,
   imageAspect = 1200 / 630,
@@ -34,6 +32,10 @@ export function LinkCard({
   domain: string;
   /** staticFile-relative path, e.g. "link/pay-preview.png". */
   image?: string;
+  /** Replaces `image` with custom content filling the same top area (the map card's pins). */
+  media?: React.ReactNode;
+  /** Sits at the right end of the footer, e.g. the Apple Maps icon. */
+  accessory?: React.ReactNode;
   progress?: number;
   width?: number;
   /** width / height of the preview image (og:image is 1.91:1). */
@@ -69,7 +71,17 @@ export function LinkCard({
           fontFamily: SF_TEXT,
         }}
       >
-        {image ? (
+        {media ? (
+          <div
+            style={{
+              position: "relative",
+              height: width / imageAspect,
+              overflow: "hidden",
+            }}
+          >
+            {media}
+          </div>
+        ) : image ? (
           <Img
             src={threadAsset(image)}
             style={{
@@ -80,36 +92,46 @@ export function LinkCard({
             }}
           />
         ) : null}
-        <div style={{ padding: "8.5px 16px 9px" }}>
-          <div
-            style={{
-              fontSize: 15,
-              lineHeight: "18.5px",
-              fontWeight: 600,
-              letterSpacing: tracking(15),
-              color: "#000",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}
-          >
-            {title}
+        <div
+          style={{
+            padding: "8.5px 16px 9px",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 15,
+                lineHeight: "18.5px",
+                fontWeight: 600,
+                letterSpacing: tracking(15),
+                color: "#000",
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+              }}
+            >
+              {title}
+            </div>
+            <div
+              style={{
+                marginTop: 2.5,
+                fontSize: 13,
+                lineHeight: "16px",
+                letterSpacing: tracking(13),
+                color: "rgba(60,60,67,0.6)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {domain}
+            </div>
           </div>
-          <div
-            style={{
-              marginTop: 2.5,
-              fontSize: 13,
-              lineHeight: "16px",
-              letterSpacing: tracking(13),
-              color: "rgba(60,60,67,0.6)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {domain}
-          </div>
+          {accessory}
         </div>
       </div>
       {tail && look === "ios18" && (

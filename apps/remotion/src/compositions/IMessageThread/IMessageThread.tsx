@@ -5,22 +5,28 @@ import { type ClipStyle, resolveClipStyle } from "../../clip-style";
 import { SmartAudio } from "../../smart-audio";
 import { SmartVideo } from "../../smart-video";
 import { DESIGN_FPS, useDesignFrame } from "../../use-design-frame";
-import { keyboardSfx, threadAsset } from "../_imessage-thread/asset";
+import { threadAsset } from "../_imessage-thread/asset";
 import {
   type Beat,
   type BuiltThread,
   buildThread,
-  SEND_PAUSE,
+  MEME_SOUNDS,
 } from "../_imessage-thread/build";
-import { SF_DISPLAY, SF_TEXT } from "../_imessage-thread/fonts";
+import { SF_TEXT } from "../_imessage-thread/fonts";
+import { HEADER_BOTTOM } from "../_imessage-thread/HeaderIOS26";
+import { HookText } from "../_imessage-thread/HookText";
 import { type Look, lookFromTheme } from "../_imessage-thread/look";
 import { Outro } from "../_imessage-thread/Outro";
-import { Phone, SCREEN_W } from "../_imessage-thread/Phone";
+import { PHONE_BEZEL, Phone, SCREEN_W } from "../_imessage-thread/Phone";
 import { StatusBar } from "../_imessage-thread/StatusBar";
 import {
+  captionCarriesIntoChat,
+  chatCaptionSeconds,
   type IMessageThreadHook,
   type IMessageThreadMusic,
   type IMessageThreadOutro,
+  type Platform,
+  resolveOutro,
   videoHookSeconds,
 } from "../_imessage-thread/segments";
 import { Thread } from "../_imessage-thread/Thread";
@@ -47,14 +53,24 @@ export type IMessageThreadProps = {
     /** Any Text picker animation value. Defaults to soft-blur. */
     animation?: string;
   };
-  /** Logo call to action after the chat. */
-  outro?: IMessageThreadOutro;
+  /** Sets the allowed total duration: tiktok 45-75s, youtube 15-75s. Defaults to "youtube". */
+  platform?: Platform;
+  /** Keep the hook caption at the top of the screen from the end of the hook until the video ends. */
+  pinHook?: boolean;
+  /** Rendered as one part of a multi-thread video; skips the whole-video length check. */
+  segment?: boolean;
+  /** Seconds the last message stays after it has been read; short for a video that loops back to its first frame. */
+  endHold?: number;
+  /** Logo call to action after the chat. `null` means none; a multi-thread video gives it only to its last part. */
+  outro?: IMessageThreadOutro | null;
   /** Background music under the whole video; loops if shorter. */
   music?: IMessageThreadMusic;
-  /** Show the iOS 18 keyboard under the composer while chatting (iOS 18 theme only). */
-  keyboard?: boolean;
   /** Play the iMessage send, receive and tapback sounds. */
   sounds?: boolean;
+  /** Text under the latest sent bubble in place of "Read <time>", e.g. "sign up at heygaia.io". */
+  readReceiptText?: string;
+  /** Status-bar battery percentage; 0 shows the iOS low-battery look, anything else a full battery. */
+  batteryLevel?: number;
   clipStyle?: ClipStyle;
   /** Curated theme id from meta.themes: "ios26" (default) or "ios18". */
   clipTheme?: string;
@@ -64,23 +80,47 @@ const PHONE_W = 390;
 const PHONE_H = 815;
 const PHONE_BOTTOM_MARGIN = 0.02;
 const HOOK_FADE_S = 0.25;
+const HOOK_HEADER_GAP = 0.02; // of frame height, between the header's name pill and the caption
+// Opening caption centre (fraction of height): mid-screen, clear of the header and the first bubbles.
+const HOOK_OPENING_CENTER = 0.42;
+const FULLSCREEN_MIN_H = 640;
 const SFX_SECONDS = 0.6;
-const KEY_SFX_SECONDS = 0.12;
-const MIN_KEY_GAP_S = 0.07;
+const MEME_SFX_SECONDS = 2.5;
 
-// When each character appears in the composer (Thread reveals round(len * k) chars), thinned to MIN_KEY_GAP_S.
-function keyTapTimes(text: string, start: number, compose: number) {
-  const n = Array.from(text).length;
-  const times: number[] = [];
-  let last = Number.NEGATIVE_INFINITY;
-  for (let i = 1; i <= n; i++) {
-    const at = start + (compose * (i - 0.5)) / n;
-    if (at - last >= MIN_KEY_GAP_S) {
-      times.push(at);
-      last = at;
-    }
-  }
-  return times;
+// Where the chat sits in the frame: pt-to-px scale and top edge, shared by the chat and the captions that must clear its header.
+function chatFrame(
+  layout: IMessageThreadProps["layout"],
+  width: number,
+  height: number,
+  hasOverlay: boolean,
+) {
+  if (layout === "fullscreen")
+    return {
+      scale: Math.min(width / SCREEN_W, height / FULLSCREEN_MIN_H),
+      top: 0,
+      inset: 0,
+    };
+  const scale = Math.min(
+    (width * 0.9) / PHONE_W,
+    (height * (hasOverlay ? 0.8 : 0.94)) / PHONE_H,
+  );
+  return {
+    scale,
+    top: hasOverlay
+      ? height * (1 - PHONE_BOTTOM_MARGIN) - PHONE_H * scale
+      : (height - PHONE_H * scale) / 2,
+    inset: PHONE_BEZEL,
+  };
+}
+
+/** Caption top edge (fraction of frame height) just under the chat header's name pill. */
+function belowHeaderTop(
+  layout: IMessageThreadProps["layout"],
+  width: number,
+  height: number,
+) {
+  const { scale, top, inset } = chatFrame(layout, width, height, false);
+  return (top + (inset + HEADER_BOTTOM) * scale) / height + HOOK_HEADER_GAP;
 }
 
 export const IMessageThread: React.FC<IMessageThreadProps> = ({
@@ -89,16 +129,20 @@ export const IMessageThread: React.FC<IMessageThreadProps> = ({
   contactAvatar,
   layout,
   hook,
+  pinHook = false,
   title,
-  outro,
+  outro: outroProp,
+  endHold,
   music,
-  keyboard = false,
   sounds = true,
+  readReceiptText,
+  batteryLevel = 100,
   clipStyle,
   clipTheme,
 }) => {
-  const { fps } = useVideoConfig();
-  const built = useMemo(() => buildThread(beats), [beats]);
+  const { fps, width, height } = useVideoConfig();
+  const outro = resolveOutro(outroProp);
+  const built = useMemo(() => buildThread(beats, endHold), [beats, endHold]);
   const chat = (overlay?: IMessageThreadHook) => (
     <Chat
       built={built}
@@ -106,8 +150,9 @@ export const IMessageThread: React.FC<IMessageThreadProps> = ({
       contactAvatar={contactAvatar}
       layout={layout}
       overlay={overlay}
-      keyboard={keyboard}
       sounds={sounds}
+      readReceiptText={readReceiptText}
+      batteryLevel={batteryLevel}
       clipStyle={clipStyle}
       look={lookFromTheme(clipTheme)}
     />
@@ -146,7 +191,10 @@ export const IMessageThread: React.FC<IMessageThreadProps> = ({
               objectFit="cover"
               style={{ width: "100%", height: "100%" }}
             />
-            <HookCaption text={hook.text} top={hook.captionTop ?? 0.3} />
+            <HookCaption
+              text={hook.text}
+              top={hook.captionTop ?? HOOK_OPENING_CENTER}
+            />
           </AbsoluteFill>
         </Sequence>
       )}
@@ -155,11 +203,24 @@ export const IMessageThread: React.FC<IMessageThreadProps> = ({
         durationInFrames={outro ? chatFrames : undefined}
         name="chat"
       >
-        {chat(hook?.video ? undefined : hook)}
+        {chat(
+          pinHook || (hook?.video && !captionCarriesIntoChat(hook))
+            ? undefined
+            : hook,
+        )}
       </Sequence>
       {outro && (
         <Sequence from={titleFrames + hookFrames + chatFrames} name="outro">
-          <Outro url={outro.url} />
+          <Outro url={outro.url} cta={outro.cta} />
+        </Sequence>
+      )}
+      {pinHook && hook && (
+        <Sequence from={titleFrames + hookFrames} name="pinned-hook">
+          <HookCaption
+            text={hook.text}
+            top={belowHeaderTop(layout, width, height)}
+            align="top"
+          />
         </Sequence>
       )}
       {music && <MusicTrack music={music} />}
@@ -204,8 +265,9 @@ function Chat({
   contactAvatar,
   layout,
   overlay,
-  keyboard,
   sounds,
+  readReceiptText,
+  batteryLevel,
   clipStyle,
   look,
 }: {
@@ -214,8 +276,9 @@ function Chat({
   contactAvatar: string;
   layout: IMessageThreadProps["layout"];
   overlay?: IMessageThreadHook;
-  keyboard: boolean;
   sounds: boolean;
+  readReceiptText?: string;
+  batteryLevel: number;
   clipStyle?: ClipStyle;
   look: Look;
 }) {
@@ -232,27 +295,43 @@ function Chat({
     [...built.clock].reverse().find((c) => t >= c.at)?.time ??
     built.clock[0]?.time ??
     "9:41";
+  const overlayVisible = overlay
+    ? interpolate(
+        t,
+        [
+          chatCaptionSeconds(overlay) - HOOK_FADE_S,
+          chatCaptionSeconds(overlay),
+        ],
+        [1, 0],
+        {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        },
+      )
+    : 0;
+  // Fullscreen gives the caption its own band in the thread; the phone mockup keeps it above the phone.
   const thread = (
     <Thread
       script={built.items}
       contactName={contactName}
       contactAvatar={contactAvatar}
-      keyboard={keyboard}
+      hook={
+        overlay && layout === "fullscreen"
+          ? { text: overlay.text, visible: overlayVisible }
+          : undefined
+      }
       look={look}
+      readReceiptText={readReceiptText}
     />
   );
-  const overlayOpacity = overlay
-    ? interpolate(t, [overlay.seconds - HOOK_FADE_S, overlay.seconds], [1, 0], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      })
-    : 0;
-  const sfx = sounds && <MessageSounds items={built.items} />;
+  const sfx = sounds && (
+    <MessageSounds items={built.items} cues={built.soundCues} />
+  );
 
   if (layout === "fullscreen") {
     // Portrait fills the width. Landscape caps the zoom so the thread stays a
     // legible phone-shaped column, centered on a neutral backdrop.
-    const scale = Math.min(width / SCREEN_W, height / 640);
+    const { scale } = chatFrame(layout, width, height, false);
     const columnWidth = SCREEN_W * scale;
     const centered = columnWidth < width - 1;
     return (
@@ -273,39 +352,39 @@ function Chat({
           }}
         >
           {thread}
-          <StatusBar time={clock} />
+          <StatusBar time={clock} batteryLevel={batteryLevel} />
         </div>
-        {overlay && (
-          <HookCaption text={overlay.text} opacity={overlayOpacity} />
-        )}
         {sfx}
       </AbsoluteFill>
     );
   }
 
-  const phoneScale = Math.min(
-    (width * 0.9) / PHONE_W,
-    (height * (overlay ? 0.8 : 0.94)) / PHONE_H,
+  const { scale: phoneScale, top: phoneTop } = chatFrame(
+    layout,
+    width,
+    height,
+    !!overlay,
   );
-  const phoneTop = height * (1 - PHONE_BOTTOM_MARGIN) - PHONE_H * phoneScale;
   return (
     <AbsoluteFill style={{ background: s.background }}>
       <div
         style={{
           position: "absolute",
-          top: overlay ? phoneTop : (height - PHONE_H * phoneScale) / 2,
+          top: phoneTop,
           left: (width - PHONE_W * phoneScale) / 2,
           transform: `scale(${phoneScale})`,
           transformOrigin: "top left",
         }}
       >
-        <Phone time={clock}>{thread}</Phone>
+        <Phone time={clock} batteryLevel={batteryLevel}>
+          {thread}
+        </Phone>
       </div>
       {overlay && (
         <HookCaption
           text={overlay.text}
           top={phoneTop / 2 / height}
-          opacity={overlayOpacity}
+          opacity={overlayVisible}
         />
       )}
       {sfx}
@@ -314,40 +393,26 @@ function Chat({
 }
 
 // Sent swoosh for the user's messages, received note for GAIA's, tap sound for reactions.
-function MessageSounds({ items }: { items: ThreadItem[] }) {
+function MessageSounds({
+  items,
+  cues,
+}: {
+  items: ThreadItem[];
+  cues: BuiltThread["soundCues"];
+}) {
   const { fps } = useVideoConfig();
   const duration = Math.ceil(SFX_SECONDS * fps);
-  const keyDuration = Math.max(1, Math.ceil(KEY_SFX_SECONDS * fps));
   return (
     <>
       {items.flatMap((item) => {
-        if (item.kind === "divider") return [];
+        if (item.kind === "divider" || item.at < 0) return [];
         const sound =
           item.kind === "reaction"
             ? "sounds/tapback.mp3"
-            : item.from === "user"
+            : item.kind !== "banner" && item.from === "user"
               ? "sounds/sent.mp3"
               : "sounds/received.mp3";
-        const typing =
-          item.kind === "text" && item.compose
-            ? keyTapTimes(
-                item.text,
-                item.at - item.compose - SEND_PAUSE,
-                item.compose,
-              ).map((at, i) => (
-                <Sequence
-                  key={`key-${item.id}-${i}`}
-                  from={Math.round(at * fps)}
-                  durationInFrames={keyDuration}
-                  name="key-sfx"
-                  layout="none"
-                >
-                  <SmartAudio src={keyboardSfx()} volume={0.4} />
-                </Sequence>
-              ))
-            : [];
         return [
-          ...typing,
           <Sequence
             key={`sfx-${item.id}`}
             from={Math.round(item.at * fps)}
@@ -359,23 +424,36 @@ function MessageSounds({ items }: { items: ThreadItem[] }) {
           </Sequence>,
         ];
       })}
+      {cues.map((cue, i) => (
+        <Sequence
+          key={`meme-${i}-${cue.sound}`}
+          from={Math.round(cue.at * fps)}
+          durationInFrames={Math.ceil(MEME_SFX_SECONDS * fps)}
+          name="meme-sfx"
+          layout="none"
+        >
+          <SmartAudio src={threadAsset(MEME_SOUNDS[cue.sound])} volume={0.9} />
+        </Sequence>
+      ))}
     </>
   );
 }
 
-// TikTok-classic caption: bold white text with a black outline, centred at `top` (fraction of height).
+// Hook caption at `top` (fraction of height), for the phone mockup, the face clip and the pinned caption.
 function HookCaption({
   text,
-  top = 0.3,
+  top = HOOK_OPENING_CENTER,
+  align = "center",
   opacity = 1,
 }: {
   text: string;
   top?: number;
+  /** Whether `top` is the caption's vertical centre or its top edge. */
+  align?: "center" | "top";
   opacity?: number;
 }) {
   const { width, height } = useVideoConfig();
   if (opacity <= 0) return null;
-  const fontSize = width * 0.058;
   return (
     <div
       style={{
@@ -383,31 +461,12 @@ function HookCaption({
         left: width * 0.08,
         right: width * 0.08,
         top: height * top,
-        transform: "translateY(-50%)",
-        textAlign: "center",
-        fontFamily: SF_DISPLAY,
-        fontWeight: 700,
-        fontSize,
-        lineHeight: 1.18,
-        letterSpacing: "0.005em",
-        wordSpacing: "0.1em",
+        transform: align === "center" ? "translateY(-50%)" : undefined,
         opacity,
         zIndex: 50,
-        whiteSpace: "pre-line",
       }}
     >
-      {/* Outline on its own layer so the stroke never eats into the white fill. */}
-      <span
-        style={{
-          color: "#000",
-          WebkitTextStroke: `${fontSize * 0.14}px #000`,
-        }}
-      >
-        {text}
-      </span>
-      <span style={{ position: "absolute", inset: 0, color: "#fff" }}>
-        {text}
-      </span>
+      <HookText text={text} fontSize={width * 0.058} />
     </div>
   );
 }
