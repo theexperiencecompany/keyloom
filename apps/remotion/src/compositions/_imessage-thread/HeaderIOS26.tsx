@@ -61,9 +61,12 @@ function GlassButton({
 export function HeaderIOS26({
   name,
   avatar,
+  scrollFade = true,
 }: {
   name: string;
   avatar: string;
+  /** The white fade iOS draws once messages scroll under the header. */
+  scrollFade?: boolean;
 }) {
   return (
     <div
@@ -76,27 +79,31 @@ export function HeaderIOS26({
         zIndex: 20,
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 150,
-          background: "#fff",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: 150,
-          left: 0,
-          right: 0,
-          height: 85,
-          background:
-            "linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0.92) 35%, rgba(255,255,255,0.65) 62%, rgba(255,255,255,0.25) 84%, rgba(255,255,255,0) 100%)",
-        }}
-      />
+      {scrollFade && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 150,
+              background: "#fff",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 150,
+              left: 0,
+              right: 0,
+              height: 85,
+              background:
+                "linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0.92) 35%, rgba(255,255,255,0.65) 62%, rgba(255,255,255,0.25) 84%, rgba(255,255,255,0) 100%)",
+            }}
+          />
+        </>
+      )}
       <GlassButton side="left">
         <path
           d={BACK_CHEVRON}

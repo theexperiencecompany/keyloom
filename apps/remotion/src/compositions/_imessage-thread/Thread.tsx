@@ -30,6 +30,7 @@ type Reaction = Extract<ThreadItem, { kind: "reaction" }>;
 
 const TYPING_H = 38;
 const HEADER_H = 150;
+const TOP_ANCHOR_GAP = 30; // clears the name pill's shadow
 const STACK_W = 232;
 const READ_AFTER = 1.1; // "Delivered" becomes "Read" this long after sending
 const READ_FADE = 0.2;
@@ -208,6 +209,7 @@ export function Thread({
   contactAvatar,
   hook,
   look,
+  anchor = "bottom",
   readReceiptText,
 }: {
   script: ThreadItem[];
@@ -217,6 +219,8 @@ export function Thread({
   /** Hook caption in a band under the header; `visible` fades 1 to 0 and the band gives its room back to the thread. */
   hook?: { text: string; visible: number };
   look: Look;
+  /** Where the messages stack: above the composer, or from under the header for a phone cropped at the bottom. */
+  anchor?: "bottom" | "top";
   /** Shown under the latest sent message in place of "Read <time>". */
   readReceiptText?: string;
 }) {
@@ -524,8 +528,8 @@ export function Thread({
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "flex-end",
-          padding: `0 ${m.padRight}px ${m.padBottom}px ${m.padLeft}px`,
+          justifyContent: anchor === "top" ? "flex-start" : "flex-end",
+          padding: `${anchor === "top" ? HEADER_H + TOP_ANCHOR_GAP : 0}px ${m.padRight}px ${m.padBottom}px ${m.padLeft}px`,
           ...(hook ? topFade(hook.visible * HOOK_EDGE_FADE_PX) : {}),
         }}
       >
@@ -533,7 +537,11 @@ export function Thread({
       </div>
       {look === "ios26" ? (
         <>
-          <HeaderIOS26 name={contactName} avatar={contactAvatar} />
+          <HeaderIOS26
+            name={contactName}
+            avatar={contactAvatar}
+            scrollFade={anchor === "bottom"}
+          />
           <ComposerIOS26 />
         </>
       ) : (

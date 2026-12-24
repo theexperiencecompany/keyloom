@@ -11,7 +11,7 @@ import {
   DotsToMessage,
   TelegramReactionRow,
 } from "../bubbles";
-import { ChatStatusBar, HomeIndicator } from "../chrome";
+import { ChatStatusBar, HomeIndicator, STATUS_BAR_H } from "../chrome";
 import { AttachmentIcon, EmojiIcon, MicIcon } from "../icons";
 import { DocumentBubble, PhotoBubble, VoiceBubble } from "../media";
 import { curvedThread } from "../threads";
@@ -33,6 +33,7 @@ type Props = {
   headerAvatar?: string;
   clip: ClipStyleDefaults;
   designWidth?: number;
+  embedded?: boolean;
 };
 
 export function TelegramDemo({
@@ -41,6 +42,7 @@ export function TelegramDemo({
   headerAvatar,
   clip,
   designWidth = 375,
+  embedded = false,
 }: Props) {
   const K = designWidth / 375;
   const u = (n: number) => n * K;
@@ -85,8 +87,18 @@ export function TelegramDemo({
       className="flex h-full flex-col"
       style={{ fontFamily: fontStack, color: textColor, background: chromeBg }}
     >
-      {isPhone && (
-        <ChatStatusBar time="9:41" width={designWidth} background={chromeBg} />
+      {embedded ? (
+        <div
+          style={{ height: STATUS_BAR_H, flexShrink: 0, background: chromeBg }}
+        />
+      ) : (
+        isPhone && (
+          <ChatStatusBar
+            time="9:41"
+            width={designWidth}
+            background={chromeBg}
+          />
+        )
       )}
 
       {/* Nav bar */}
@@ -180,9 +192,10 @@ export function TelegramDemo({
         <div
           className="relative flex flex-1 flex-col"
           style={{
-            gap: u(4),
+            gap: embedded ? u(12) : u(4),
             zIndex: 2,
-            justifyContent: "flex-end",
+            justifyContent: embedded ? "flex-start" : "flex-end",
+            paddingTop: embedded ? u(14) : 0,
             minHeight: 0,
           }}
         >
@@ -204,6 +217,7 @@ export function TelegramDemo({
                       key={m.id ?? `${gi}-${i}`}
                       enterFrames={m.enterFrames}
                       from={group.from}
+                      maxWidth={embedded ? "90%" : undefined}
                     >
                       <div style={{ position: "relative" }}>
                         {m.image ? (

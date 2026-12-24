@@ -19,6 +19,7 @@ import { LockScreenMessage } from "./compositions/LockScreenMessage/LockScreenMe
 import { LogoCloud } from "./compositions/LogoCloud/LogoCloud";
 import { MessageBubbles } from "./compositions/MessageBubbles/MessageBubbles";
 import { OgVideo } from "./compositions/OgVideo/OgVideo";
+import { PhoneAd } from "./compositions/PhoneAd/PhoneAd";
 import { PricingCard } from "./compositions/PricingCard/PricingCard";
 import { QrCode } from "./compositions/QrCode/QrCode";
 import { RadialChart } from "./compositions/RadialChart/RadialChart";
@@ -64,6 +65,7 @@ export const componentsByIdBase: Record<string, ComponentType<any>> = {
   LogoCloud,
   PricingCard,
   OgVideo,
+  PhoneAd,
   Terminal,
   GitHubStarButton,
   ImageScene,
